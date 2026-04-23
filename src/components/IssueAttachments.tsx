@@ -62,7 +62,7 @@ export default function IssueAttachments({ attachments }: IssueAttachmentsProps)
       } while (existsSync(filePath));
     }
 
-    writeFileSync(filePath, buffer);
+    writeFileSync(filePath, new Uint8Array(buffer));
     return filePath;
   }
 
