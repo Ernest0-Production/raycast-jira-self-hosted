@@ -28,6 +28,7 @@ import IssueChildIssues from "./IssueChildIssues";
 import IssueCommentForm from "./IssueCommentForm";
 import IssueComments from "./IssueComments";
 import IssueDetail from "./IssueDetail";
+import IssueWorklogForm from "./IssueWorklogForm";
 
 type IssueActionsProps = {
   issue: Issue | TIssueDetail;
@@ -212,6 +213,12 @@ export default function IssueActions({
           icon={Icon.Plus}
           shortcut={{ modifiers: ["cmd", "shift"], key: "n" }}
           target={<IssueCommentForm issue={issue} />}
+        />
+        <Action.Push
+          title="Log Work"
+          icon={Icon.Clock}
+          shortcut={{ modifiers: ["cmd", "shift"], key: "l" }}
+          target={<IssueWorklogForm issue={issue} mutate={mutate} mutateDetail={mutateDetail} />}
         />
         <Action.Push
           title="Show Comments"

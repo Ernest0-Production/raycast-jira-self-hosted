@@ -287,6 +287,29 @@ export async function stopWatchingIssue(issueIdOrKey: string, username: string) 
   });
 }
 
+export type Worklog = {
+  id: string;
+  timeSpentSeconds: number;
+  started: string;
+};
+
+export function addWorklog(
+  issueIdOrKey: string,
+  body: { started: string; timeSpentSeconds: number; comment?: string },
+) {
+  const payload: Record<string, unknown> = {
+    started: body.started,
+    timeSpentSeconds: body.timeSpentSeconds,
+  };
+  if (body.comment) {
+    payload.comment = body.comment;
+  }
+  return request<Worklog>(`/issue/${issueIdOrKey}/worklog`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getIssueEditMetadata(issueIdOrKey: string) {
   return request<{ fields: { assignee: { autoCompleteUrl: string } } }>(`/issue/${issueIdOrKey}/editmeta`);
 }
