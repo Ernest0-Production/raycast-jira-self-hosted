@@ -219,27 +219,189 @@ type GetCreateIssueMetadataResponse = {
   }[];
 };
 
-export async function getCreateIssueMetadataSummary(projectId: string): Promise<IssueTypeWithCustomFields[]> {
-  const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, {
-    params: { projectIds: projectId },
+type GranularCreateMetaIssueType = {
+  id: string;
+  name: string;
+  iconUrl: string;
+  subtask: boolean;
+};
+
+type PageOfGranularIssueTypes = {
+  values?: GranularCreateMetaIssueType[];
+};
+
+type GranularFieldMeta = {
+  required: boolean;
+  schema: {
+    type?: string;
+    custom?: string;
+    customId?: number | string;
+    items?: string;
+    system?: string;
+  };
+  name: string;
+  fieldId?: string;
+  key?: string;
+  autoCompleteUrl?: string;
+  hasDefaultValue?: boolean;
+  allowedValues?: unknown[];
+  defaultValue?: unknown;
+};
+
+type PageOfGranularFieldMeta = {
+  values?: GranularFieldMeta[];
+};
+
+function isLegacyCreatemetaUnsupportedError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  try {
+    const data = JSON.parse(error.message) as {
+      "status-code"?: number;
+      errorMessages?: string[];
+    };
+    const code = data["status-code"];
+    if (code === 404 || code === 410) {
+      return true;
+    }
+    for (const m of data.errorMessages ?? []) {
+      const u = m.toUpperCase().normalize("NFKC");
+      if (
+        u.includes("ЗАПРОС НЕ СУЩЕСТВУЕТ") ||
+        u.includes("REQUEST DOES NOT EXIST") ||
+        u.includes("DOES NOT EXIST") ||
+        u.includes("HAS BEEN REMOVED") ||
+        u.includes("NOT AVAILABLE") ||
+        u.includes("NO LONGER AVAILABLE")
+      ) {
+        return true;
+      }
+    }
+  } catch {
+    /* not JSON body */
+  }
+  return false;
+}
+
+function normalizeFieldSchema(schema: GranularFieldMeta["schema"] | undefined): Schema {
+  if (!schema || typeof schema !== "object") {
+    return { type: "string", custom: "", customId: "" };
+  }
+  return {
+    type: schema.type ?? "string",
+    custom: schema.custom ?? "",
+    customId: schema.customId != null ? String(schema.customId) : "",
+  };
+}
+
+function granularFieldMetaToCustomField(meta: GranularFieldMeta, id: string): CustomField {
+  return {
+    required: meta.required,
+    schema: normalizeFieldSchema(meta.schema),
+    name: meta.name,
+    key: meta.key ?? id,
+    allowedValues: meta.allowedValues ?? [],
+    autoCompleteUrl: meta.autoCompleteUrl,
+    hasDefaultValue: meta.hasDefaultValue,
+    defaultValue: meta.defaultValue,
+  };
+}
+
+async function getGranularCreateIssueMetadataSummary(projectId: string): Promise<IssueTypeWithCustomFields[]> {
+  const encodedProject = encodeURIComponent(projectId);
+  const page = await request<PageOfGranularIssueTypes>(`/issue/createmeta/${encodedProject}/issuetypes`, {
+    params: { startAt: "0", maxResults: "100" },
   });
 
-  return result?.projects?.[0]?.issuetypes ?? [];
+  return (page?.values ?? []).map((t) => ({
+    id: t.id,
+    name: t.name,
+    iconUrl: t.iconUrl,
+    subtask: t.subtask,
+    fields: {},
+  }));
+}
+
+async function getGranularIssueTypeShell(projectId: string, issueTypeId: string): Promise<GranularCreateMetaIssueType> {
+  const encodedProject = encodeURIComponent(projectId);
+  const page = await request<PageOfGranularIssueTypes>(`/issue/createmeta/${encodedProject}/issuetypes`, {
+    params: { startAt: "0", maxResults: "100" },
+  });
+  const shell = page?.values?.find((t) => t.id === issueTypeId);
+  if (!shell) {
+    throw new Error(`Issue type ${issueTypeId} not found for project ${projectId}`);
+  }
+  return shell;
+}
+
+async function getGranularCreateIssueMetadata(
+  projectId: string,
+  issueTypeId: string,
+): Promise<IssueTypeWithCustomFields[]> {
+  const shell = await getGranularIssueTypeShell(projectId, issueTypeId);
+  const encodedProject = encodeURIComponent(projectId);
+  const encodedIssueType = encodeURIComponent(issueTypeId);
+  const fieldsPage = await request<PageOfGranularFieldMeta>(
+    `/issue/createmeta/${encodedProject}/issuetypes/${encodedIssueType}`,
+    { params: { startAt: "0", maxResults: "500" } },
+  );
+
+  const fields: Record<string, CustomField> = {};
+  for (const meta of fieldsPage?.values ?? []) {
+    const id = meta.fieldId ?? meta.key;
+    if (!id) {
+      continue;
+    }
+    fields[id] = granularFieldMetaToCustomField(meta, id);
+  }
+
+  return [
+    {
+      id: shell.id,
+      name: shell.name,
+      iconUrl: shell.iconUrl,
+      subtask: shell.subtask,
+      fields,
+    },
+  ];
+}
+
+export async function getCreateIssueMetadataSummary(projectId: string): Promise<IssueTypeWithCustomFields[]> {
+  try {
+    const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, {
+      params: { projectIds: projectId },
+    });
+
+    return result?.projects?.[0]?.issuetypes ?? [];
+  } catch (error) {
+    if (!isLegacyCreatemetaUnsupportedError(error)) {
+      throw error;
+    }
+    return getGranularCreateIssueMetadataSummary(projectId);
+  }
 }
 
 export async function getCreateIssueMetadata(
   projectId: string,
   issueTypeId: string,
 ): Promise<IssueTypeWithCustomFields[]> {
-  const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, {
-    params: {
-      projectIds: projectId,
-      issuetypeIds: issueTypeId,
-      expand: "projects.issuetypes.fields",
-    },
-  });
+  try {
+    const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, {
+      params: {
+        projectIds: projectId,
+        issuetypeIds: issueTypeId,
+        expand: "projects.issuetypes.fields",
+      },
+    });
 
-  return result?.projects?.[0]?.issuetypes ?? [];
+    return result?.projects?.[0]?.issuetypes ?? [];
+  } catch (error) {
+    if (!isLegacyCreatemetaUnsupportedError(error)) {
+      throw error;
+    }
+    return getGranularCreateIssueMetadata(projectId, issueTypeId);
+  }
 }
 
 export async function updateIssue(issueIdOrKey: string, body: Record<string, unknown>) {

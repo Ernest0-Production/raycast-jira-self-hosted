@@ -1,4 +1,4 @@
-import { Detail, Icon } from "@raycast/api";
+import { Color, Detail, Icon } from "@raycast/api";
 import { getAvatarIcon, useCachedPromise } from "@raycast/utils";
 import { useMemo } from "react";
 
@@ -136,42 +136,37 @@ export default function IssueDetail({ initialIssue, issueKey }: IssueDetailProps
             icon={getUserAvatar(issue?.fields.assignee)}
           />
 
-          {issue ? (
+          {issue?.fields.reporter && (
             <Detail.Metadata.Label
               title="Reporter"
-              text={issue.fields.reporter ? issue.fields.reporter.displayName : "Unassigned"}
+              text={issue.fields.reporter.displayName}
               icon={getUserAvatar(issue.fields.reporter)}
             />
-          ) : null}
+          )}
 
-          {issue?.fields.labels && issue?.fields.labels.length > 0 ? (
+          {issue?.fields.labels && issue?.fields.labels.length > 0 && (
             <Detail.Metadata.TagList title="Labels">
-              {issue?.fields.labels.map((label, index) => {
-                return <Detail.Metadata.TagList.Item key={index} text={label} />;
-              })}
+              {issue?.fields.labels.map((label, index) => (
+                <Detail.Metadata.TagList.Item key={index} text={label} />
+              ))}
             </Detail.Metadata.TagList>
-          ) : (
-            <Detail.Metadata.Label title="Labels" text="None" />
           )}
 
-          {issue?.fields.components && issue?.fields.components.length > 0 ? (
+          {issue?.fields.components && issue?.fields.components.length > 0 && (
             <Detail.Metadata.TagList title="Components">
-              {issue?.fields.components.map((component) => {
-                return <Detail.Metadata.TagList.Item key={component.id} text={component.name} />;
-              })}
+              {issue.fields.components.map((component) => (
+                <Detail.Metadata.TagList.Item key={component.id} text={component.name} />
+              ))}
             </Detail.Metadata.TagList>
-          ) : (
-            <Detail.Metadata.Label title="Components" text="None" />
           )}
 
-          {issue?.fields.fixVersions && issue?.fields.fixVersions.length > 0 ? (
+
+          {issue?.fields.fixVersions && issue?.fields.fixVersions.length > 0 && (
             <Detail.Metadata.TagList title="Fix Versions">
-              {issue?.fields.fixVersions.map((version) => {
-                return <Detail.Metadata.TagList.Item key={version.id} text={version.name} />;
-              })}
+              {issue.fields.fixVersions.map((version) => (
+                <Detail.Metadata.TagList.Item key={version.id} text={version.name} />
+              ))}
             </Detail.Metadata.TagList>
-          ) : (
-            <Detail.Metadata.Label title="Fix versions" text="None" />
           )}
 
           {issue?.fields.parent ? (
@@ -189,16 +184,27 @@ export default function IssueDetail({ initialIssue, issueKey }: IssueDetailProps
           {issue ? (
             <>
               <Detail.Metadata.Separator />
-              <Detail.Metadata.Label
-                title="Original Estimate"
-                text={issue.fields.timetracking?.originalEstimate ?? "None"}
-              />
-              <Detail.Metadata.Label title="Remaining" text={issue.fields.timetracking?.remainingEstimate ?? "None"} />
-              <Detail.Metadata.Label
-                title="Time Spent"
-                text={issue.fields.timetracking?.timeSpent ?? "None"}
-                icon={Icon.Clock}
-              />
+              {issue.fields.timetracking?.originalEstimate && (
+                <Detail.Metadata.Label
+                  title="Original Estimate"
+                  text={issue.fields.timetracking?.originalEstimate ?? "None"}
+                  icon={{ source: Icon.Hourglass, tintColor: Color.Blue }}
+                />
+              )}
+              {issue.fields.timetracking?.remainingEstimate && (
+                <Detail.Metadata.Label
+                  title="Remaining"
+                  text={issue.fields.timetracking?.remainingEstimate ?? "None"}
+                  icon={{ source: Icon.Hourglass, tintColor: Color.Orange }}
+                />
+              )}
+              {issue.fields.timetracking?.timeSpent && (
+                <Detail.Metadata.Label
+                  title="Time Spent"
+                  text={issue.fields.timetracking?.timeSpent ?? "None"}
+                  icon={{ source: Icon.Hourglass, tintColor: Color.Green }}
+                />
+              )}
             </>
           ) : null}
 

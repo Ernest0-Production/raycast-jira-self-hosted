@@ -11,8 +11,6 @@ type RequestOptions = Partial<{
   params: Record<string, string>;
   headers: Record<string, string>;
   useAgileApi: boolean;
-  /** Defaults to `"2"`. Use `"3"` only where needed (e.g. create issue metadata on Jira Cloud). */
-  apiVersion: "2" | "3";
 }>;
 
 export function normalizeBaseUrl(raw: string): string {
@@ -30,20 +28,22 @@ export async function request<T>(path: string, options: RequestOptions = { metho
 export async function rawRequest(path: string, options: RequestOptions = { method: "GET" }) {
   const { authorizationHeader } = getJiraCredentials();
 
-  const { params, headers, useAgileApi, apiVersion, ...rest } = options;
+  const { params, headers, useAgileApi, ...rest } = options;
   const queryParams = params ? `?${new URLSearchParams(params).toString()}` : "";
 
   const additionalHeaders = headers || { "Content-Type": "application/json" };
 
-  const restPrefix = useAgileApi ? "rest/agile/1.0" : `rest/api/${apiVersion ?? "2"}`;
-  const response = await jiraFetch(`${getBaseUrl()}/${restPrefix}${path}${queryParams}`, {
-    headers: {
-      Authorization: authorizationHeader,
-      Accept: "application/json",
-      ...additionalHeaders,
+  const response = await jiraFetch(
+    `${getBaseUrl()}/${useAgileApi ? "rest/agile/1.0" : "rest/api/2"}${path}${queryParams}`,
+    {
+      headers: {
+        Authorization: authorizationHeader,
+        Accept: "application/json",
+        ...additionalHeaders,
+      },
+      ...rest,
     },
-    ...rest,
-  });
+  );
 
   if (response.ok) {
     if (response.status === 204) {
