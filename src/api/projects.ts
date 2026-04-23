@@ -9,13 +9,20 @@ export type Project = {
   style: "classic" | "next-gen";
 };
 
-type GetProjectsResponse = {
-  values: Project[];
-};
+type GetProjectsResponse = Project[]
 
-export async function getProjects(query: string) {
-  const params = { maxResults: "100", query };
+export async function getProjects(query?: string) {
+  const params = { maxResults: "100", query: query ?? "" };
 
-  const result = await request<GetProjectsResponse>("/project/search", { params });
-  return result?.values;
+  const result = await request<GetProjectsResponse>("/project", { params });
+
+  if (!query) {
+    return result
+  } else {
+    const lowerCasedQuery = query.toLowerCase()
+    return result?.filter((result) =>
+      result.name.toLowerCase().includes(lowerCasedQuery)
+      || result.key.toLowerCase().includes(lowerCasedQuery)
+    )
+  }
 }

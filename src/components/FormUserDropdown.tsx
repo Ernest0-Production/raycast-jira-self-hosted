@@ -15,17 +15,18 @@ const FormUserDropdown = forwardRef(
   ({ autocompleteUrl, ...formProps }: FormUserDropdownProps, ref: ForwardedRef<Form.Dropdown>) => {
     const { myself } = getJiraCredentials();
 
-    const [query, setQuery] = useState("");
+    const [query, setQuery] = useState<string>("");
 
     const { data: users, isLoading: isLoadingUsers } = useCachedPromise(
       async (autocompleteUrl, query) => {
         if (!autocompleteUrl) {
+          // console.log("autocompleteUrl not passed")
           return Promise.resolve([]);
         }
 
-        return autocomplete(autocompleteUrl, {
-          query,
-        }) as Promise<User[]>;
+        return new Promise(resolve => {
+          resolve(autocomplete(autocompleteUrl, { query }))
+        });
       },
       [autocompleteUrl, query],
       { keepPreviousData: true },
@@ -41,15 +42,15 @@ const FormUserDropdown = forwardRef(
         throttle
         filtering
       >
-        <Form.Dropdown.Item title="Unassigned" value="" icon={Icon.Person} />
-
         {users?.map((user) => {
-          const title = user.accountId === myself.accountId ? `${user.displayName} (me)` : user.displayName;
+          const title = user.name === myself.name ? `${user.displayName} (me)` : user.displayName;
 
           return (
-            <Form.Dropdown.Item key={user.accountId} value={user.accountId} title={title} icon={getUserAvatar(user)} />
+            <Form.Dropdown.Item key={user.name} value={user.name} title={title} icon={getUserAvatar(user)} />
           );
         })}
+
+        <Form.Dropdown.Item title="Unassigned" value="" icon={Icon.Person} />
       </Form.Dropdown>
     );
   },

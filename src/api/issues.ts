@@ -8,8 +8,9 @@ import { IssueFormValues } from "../components/CreateIssueForm";
 import { CustomFieldSchema, getCustomFieldValue } from "../helpers/issues";
 
 import { Project } from "./projects";
-import { autocomplete, getAuthenticatedUri, request } from "./request";
+import { autocomplete, getAuthenticatedUri, rawRequest, request } from "./request";
 import { User } from "./users";
+import { Response } from "node-fetch";
 
 export type IssueType = {
   id: string;
@@ -139,6 +140,8 @@ export type Issue = {
     updated: string;
     status: IssueStatus;
     watches: IssueWatches;
+    subtasks?: Issue[];
+    parent?: Issue;
   };
 };
 
@@ -155,9 +158,9 @@ type GetIssuesResponse = {
 
 export async function getIssues({ jql } = { jql: "" }) {
   const params = {
-    fields: "summary,updated,issuetype,status,priority,assignee,project,watches",
+    fields: "summary,updated,issuetype,status,priority,assignee,project,watches,subtasks,parent",
     startAt: "0",
-    maxResults: "200",
+    maxResults: "30",
     validateQuery: "warn",
     jql,
   };
@@ -200,45 +203,33 @@ export type IssueTypeWithCustomFields = IssueType & {
 };
 
 type GetCreateIssueMetadataResponse = {
-  projects: { issuetypes: IssueTypeWithCustomFields[] }[];
+  values: IssueTypeWithCustomFields[]
 };
 
-export async function getCreateIssueMetadataSummary(projectId: string) {
-  const params = { projectIds: projectId };
+export async function getCreateIssueMetadataSummary(projectId: string): Promise<IssueTypeWithCustomFields[]> {
+  console.log("getCreateIssueMetadataSummary")
+  const result = await request<GetCreateIssueMetadataResponse>(
+    `/issue/createmeta/${projectId}/issuetypes`,
+    {
+      params: { maxResults: "1" }
+    }
+  )
 
-  return getCreateIssueMetadataWithParams(params);
+  console.log(result.values)
+  return result.values;
 }
 
-export async function getCreateIssueMetadata(projectId: string, issueTypeId: string) {
-  const params = { expand: "projects.issuetypes.fields", projectIds: projectId, issuetypeIds: issueTypeId };
+export async function getCreateIssueMetadata(projectId: string, issueTypeId: string): Promise<IssueTypeWithCustomFields[] | null> {
+  return []
+  const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta/${projectId}/issuetypes/${issueTypeId}`, {
+    params: { maxResults: "1" }
+  })
+  console.log(result.values)
+  // const result = await rawRequest(`/issue/createmeta/${projectId}/issuetypes/${issueTypeId}`, {
+  //   params: { maxResults: "50" }
+  // })
 
-  return getCreateIssueMetadataWithParams(params);
-}
-
-async function getCreateIssueMetadataWithParams(params: {
-  projectIds: string;
-  expand?: string;
-  issuetypeIds?: string;
-}) {
-  const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, { params });
-
-  if (!result?.projects) {
-    return result?.projects;
-  }
-
-  const resolvedProjects = await Promise.all(
-    result.projects.map(async (project) => {
-      const resolvedIssueTypes = await Promise.all(
-        project.issuetypes.map(async (issueType) => {
-          issueType.iconUrl = await getAuthenticatedUri(issueType.iconUrl, "image/jpeg");
-          return issueType;
-        }),
-      );
-      return { ...project, issuetypes: resolvedIssueTypes };
-    }),
-  );
-
-  return resolvedProjects;
+  return result.values;
 }
 
 export async function updateIssue(issueIdOrKey: string, body: Record<string, unknown>) {

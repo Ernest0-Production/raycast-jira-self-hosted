@@ -100,8 +100,8 @@ export default function IssueFormCustomFields({ fields, itemProps, users }: Issu
                 {users?.map((user) => {
                   return (
                     <Form.Dropdown.Item
-                      key={user.accountId}
-                      value={user.accountId}
+                      key={user.name}
+                      value={user.name}
                       title={user.displayName}
                       icon={getUserAvatar(user)}
                     />

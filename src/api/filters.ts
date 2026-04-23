@@ -8,9 +8,7 @@ export type Filter = {
   jql: string;
 };
 
-type GetFiltersResponse = {
-  values: Filter[];
-};
+type GetFiltersResponse = Filter[];
 
 export async function getFilters(query: string) {
   const { sortByFavourite } = getPreferenceValues<Preferences.MyFilters>();
@@ -22,6 +20,6 @@ export async function getFilters(query: string) {
     ...(sortByFavourite === true && { orderBy: "-IS_FAVOURITE" }),
   };
 
-  const result = await request<GetFiltersResponse>(`/filter/search`, { params });
-  return result?.values;
+  const result = await request<GetFiltersResponse>(`/filter/favourite`, { params });
+  return result;
 }

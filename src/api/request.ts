@@ -1,6 +1,17 @@
 import fetch, { RequestInit } from "node-fetch";
 
 import { getJiraCredentials } from "../api/jiraCredentials";
+import { getPreferenceValues } from "@raycast/api";
+import https from "https";
+
+import JiraApi = require("jira-client");
+export const jira = new JiraApi({
+  protocol: "https",
+  host: "srt.fix-price.ru/jira",
+  username: "EBabayan",
+  password: "tYsjav-pogco0-piqgus",
+  strictSSL: true,
+});
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -13,15 +24,17 @@ type RequestOptions = Partial<{
 }>;
 
 export const getBaseUrl = () => {
-  const { cloudId, siteUrl } = getJiraCredentials();
-
-  if (cloudId) {
-    return `https://api.atlassian.com/ex/jira/${cloudId}`;
-  }
-  return `https://${siteUrl}`;
+  return getPreferenceValues().siteUrl;
 };
 
+const agent = new https.Agent({ rejectUnauthorized: false });
+
 export async function request<T>(path: string, options: RequestOptions = { method: "GET" }) {
+  const response = await rawRequest(path, options);
+  return response?.json() as T;
+}
+
+export async function rawRequest(path: string, options: RequestOptions = { method: "GET" }) {
   const { authorizationHeader } = getJiraCredentials();
 
   const { params, headers, useAgileApi, ...rest } = options;
@@ -30,13 +43,14 @@ export async function request<T>(path: string, options: RequestOptions = { metho
   const additionalHeaders = headers || { "Content-Type": "application/json" };
 
   const response = await fetch(
-    `${getBaseUrl()}/${useAgileApi ? "rest/agile/1.0" : "rest/api/3"}${path}${queryParams}`,
+    `${getBaseUrl()}/${useAgileApi ? "rest/agile/1.0" : "rest/api/2"}${path}${queryParams}`,
     {
       headers: {
         Authorization: authorizationHeader,
         Accept: "application/json",
         ...additionalHeaders,
       },
+      agent: agent,
       ...rest,
     },
   );
@@ -46,7 +60,7 @@ export async function request<T>(path: string, options: RequestOptions = { metho
       return null;
     }
 
-    return response.json() as T;
+    return response;
   } else {
     const result = await response.json();
     throw new Error(JSON.stringify(result));
@@ -59,6 +73,7 @@ export const getAuthenticatedUri = async (uri: string, contentType: string) => {
     headers: {
       Authorization: authorizationHeader,
     },
+    agent: agent,
   });
 
   if (response.ok) {
@@ -70,6 +85,7 @@ export const getAuthenticatedUri = async (uri: string, contentType: string) => {
   }
 };
 
+
 export async function autocomplete<T>(url: string, queryParams: Record<string, string>) {
   const { authorizationHeader } = getJiraCredentials();
 
@@ -77,6 +93,7 @@ export async function autocomplete<T>(url: string, queryParams: Record<string, s
   const { origin, pathname, search } = new URL(url);
   const searchParams = new URLSearchParams(search);
   Object.entries(queryParams).forEach(([key, value]) => searchParams.set(key, value));
+
   const updatedUrl = `${origin}${pathname}?${searchParams.toString()}`;
 
   const response = await fetch(updatedUrl, {
@@ -85,6 +102,7 @@ export async function autocomplete<T>(url: string, queryParams: Record<string, s
       Accept: "application/json",
       "Content-Type": "application/json",
     },
+    agent: agent,
   });
 
   if (response.ok) {

@@ -27,6 +27,7 @@ import IssueAttachments from "./IssueAttachments";
 import IssueCommentForm from "./IssueCommentForm";
 import IssueComments from "./IssueComments";
 import IssueDetail from "./IssueDetail";
+import IssueChildIssues from "./IssueChildIssues";
 
 type IssueActionsProps = {
   issue: Issue | TIssueDetail;
@@ -34,6 +35,7 @@ type IssueActionsProps = {
   mutateDetail?: MutatePromise<Issue | TIssueDetail | null>;
   showDetailsAction?: boolean;
   showAttachmentsAction?: boolean;
+  showChildIssuesAction?: boolean;
 };
 
 type MutateParams = {
@@ -47,6 +49,7 @@ export default function IssueActions({
   mutateDetail,
   showDetailsAction,
   showAttachmentsAction,
+  showChildIssuesAction,
 }: IssueActionsProps) {
   const { siteUrl, myself } = getJiraCredentials();
   const issueUrl = `${siteUrl.startsWith("https://") ? siteUrl : `https://${siteUrl}`}/browse/${issue.key}`;
@@ -77,14 +80,14 @@ export default function IssueActions({
     }
   }
 
-  const isAssignedToMe = myself.accountId === issue.fields.assignee?.accountId;
+  const isAssignedToMe = myself.name === issue.fields.assignee?.name;
 
   async function assignToMe() {
     try {
       await showToast({ style: Toast.Style.Animated, title: "Changing assignee" });
 
       await mutateWithOptimisticUpdate({
-        asyncUpdate: updateIssueAssignee(issue.key, isAssignedToMe ? null : myself.accountId),
+        asyncUpdate: updateIssueAssignee(issue.key, isAssignedToMe ? null : myself.name),
         optimisticUpdate(issue) {
           return {
             ...issue,
@@ -117,7 +120,7 @@ export default function IssueActions({
       await showToast({ style: Toast.Style.Animated, title: "Changing watching status" });
 
       await mutateWithOptimisticUpdate({
-        asyncUpdate: isWatchedByMe ? stopWatchingIssue(issue.key, myself.accountId) : startWatchingIssue(issue.key),
+        asyncUpdate: isWatchedByMe ? stopWatchingIssue(issue.key, myself.name) : startWatchingIssue(issue.key),
         optimisticUpdate(issue) {
           return {
             ...issue,
@@ -166,6 +169,24 @@ export default function IssueActions({
       </ActionPanel.Section>
 
       <ActionPanel.Section>
+        {issue.fields.parent && (
+          <Action.Push
+            target={<IssueDetail initialIssue={issue.fields.parent} issueKey={issue.fields.parent?.key} />}
+            title="Open Parent Issue"
+            icon={Icon.ChevronUp}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "u" }}
+          />
+        )}
+
+        {showChildIssuesAction && (
+          <Action.Push
+            target={<IssueChildIssues issue={issue} />}
+            title="Open Child Issues"
+            icon={Icon.Tree}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "o" }}
+          />
+        )}
+
         <ChangePrioritySubmenu issue={issue} mutate={mutateWithOptimisticUpdate} />
 
         <ChangeAssigneeSubmenu issue={issue} mutate={mutateWithOptimisticUpdate} />
@@ -362,7 +383,7 @@ function ChangeAssigneeSubmenu({ issue, mutate }: SubmenuProps) {
       await showToast({ style: Toast.Style.Animated, title: "Changing assignee" });
 
       await mutate({
-        asyncUpdate: updateIssueAssignee(issue.key, assignee ? assignee.accountId : null),
+        asyncUpdate: updateIssueAssignee(issue.key, assignee ? assignee.name : null),
         optimisticUpdate(issue) {
           return {
             ...issue,
@@ -399,14 +420,14 @@ function ChangeAssigneeSubmenu({ issue, mutate }: SubmenuProps) {
       throttle
     >
       {users?.map((user) => {
-        const title = user.accountId === myself.accountId ? `${user.displayName} (me)` : user.displayName;
+        const title = user.name === myself.name ? `${user.displayName} (me)` : user.displayName;
 
         return (
           <Action
-            key={user.accountId}
+            key={user.name}
             title={title}
             icon={getUserAvatar(user)}
-            autoFocus={user.accountId === issue.fields.assignee?.accountId}
+            autoFocus={user.name === issue.fields.assignee?.name}
             onAction={() => changeAssignee(user)}
           />
         );

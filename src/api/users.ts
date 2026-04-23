@@ -1,18 +1,15 @@
 import { Avatar } from "./avatar";
 import { autocomplete, request } from "./request";
 
-type AccountType = "atlassian" | "app" | "customer";
-
 export type User = {
-  accountId: string;
-  accountType: AccountType;
+  name: string;
   avatarUrls?: Avatar;
   displayName: string;
 };
 
 export async function getUsers() {
-  const result = await request<User[]>("/users/search");
-  return result?.filter((user) => user.accountType === "atlassian");
+  const result = await request<User[]>("/user/search", { params: { username: "." } });
+  return result
 }
 
 export function getMyself() {
@@ -20,5 +17,5 @@ export function getMyself() {
 }
 
 export async function autocompleteUsers(autocompleteURL: string, query: string) {
-  return autocomplete<User[]>(autocompleteURL, { query });
+  return autocomplete<Promise<User[]>>(autocompleteURL, { username: query });
 }

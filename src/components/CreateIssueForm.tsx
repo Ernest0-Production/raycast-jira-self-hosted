@@ -1,6 +1,11 @@
 import { Action, ActionPanel, Form, Icon, showToast, Toast, Clipboard, useNavigation } from "@raycast/api";
-import { FormValidation, useCachedPromise, useCachedState, useForm } from "@raycast/utils";
+import { FormValidation, useCachedPromise, useCachedState, useForm, usePromise } from "@raycast/utils";
 import { useEffect, useMemo, useState } from "react";
+import { chain } from "stream-chain";
+import { pick } from 'stream-json/filters/Pick'
+import { parser } from "stream-json";
+import { Readable } from 'stream';
+import { Response } from "node-fetch";
 
 import {
   createIssue,
@@ -10,6 +15,8 @@ import {
   addAttachment,
   Priority,
   getCreateIssueMetadata,
+  IssueType,
+  IssueTypeWithCustomFields,
 } from "../api/issues";
 import { getLabels } from "../api/labels";
 import { getProjects } from "../api/projects";
@@ -43,7 +50,7 @@ type CreateIssueFormProps = {
   enableDrafts?: boolean;
 };
 
-export default function CreateIssueForm({ draftValues, enableDrafts = true }: CreateIssueFormProps) {
+export default function CreateIssueForm({ draftValues, enableDrafts = false }: CreateIssueFormProps) {
   const { push } = useNavigation();
 
   const [projectQuery, setProjectQuery] = useState("");
@@ -147,7 +154,7 @@ export default function CreateIssueForm({ draftValues, enableDrafts = true }: Cr
     setLastProject(values.projectId);
   }, [values.projectId]);
 
-  const { data: issueMetadataSummary } = useCachedPromise(
+  const { data: issueTypesSummary } = usePromise(
     (projectId) => getCreateIssueMetadataSummary(projectId),
     [values.projectId],
     { execute: !!values.projectId },
@@ -155,19 +162,52 @@ export default function CreateIssueForm({ draftValues, enableDrafts = true }: Cr
 
   const selectedProject = projects?.find((project) => project.id === values.projectId);
 
-  // We only query one project in the getCreateIssueMetadata call
-  // It's safe to assume the issue types will always correspond to the first element
-  const issueTypesSummary = issueMetadataSummary?.[0]?.issuetypes;
-
   const { data: issueMetadata } = useCachedPromise(
     (projectId, issueTypeId) => getCreateIssueMetadata(projectId, issueTypeId),
     [values.projectId, values.issueTypeId],
     { execute: !!values.projectId && !!values.issueTypeId },
   );
 
-  const issueTypes = issueMetadata?.[0]?.issuetypes;
+  const { data: issueTypes } = usePromise(
+    async (metadata: IssueTypeWithCustomFields[] | null | undefined): Promise<IssueTypeWithCustomFields[]> => {
+      if (!metadata) return [];
 
-  const selectedIssueType = issueTypes?.find((issueType) => issueType.id === values.issueTypeId);
+      // const pipeline = chain([
+      //   Readable.from(metadata.body!),
+      //   parser(),
+      //   pick({ filter: "values" })
+      // ]);
+
+      // console.log(metadata[0])
+      let result;
+      return [
+        {
+          id: "1",
+          name: "1",
+          iconUrl: "1",
+          subtask: false,
+          fields: {}
+        }
+      ]
+      // try {
+      //   for await (const data of pipeline) {
+      //     console.log(data)
+      //     result = data.value;
+      //     break;
+      //   }
+      //   console.log("result", result)
+      //   return result || [];
+      // } catch (err) {
+      //   throw err;
+      // }
+    },
+    [issueMetadata],
+    {
+      execute: !!issueMetadata
+    }
+  );
+
+  const selectedIssueType: IssueTypeWithCustomFields | undefined = issueTypes?.find((issueType) => issueType.id === values.issueTypeId);
 
   const epicsOnly = !selectedIssueType?.subtask;
   const issueLinksAutocompleteUrl = selectedIssueType?.fields.issuelinks?.autoCompleteUrl;
@@ -193,6 +233,8 @@ export default function CreateIssueForm({ draftValues, enableDrafts = true }: Cr
       setCustomFieldsValidation(validation);
 
       return { unknownCustomFields, customFields };
+    } else {
+      // console.log("selectedIssueType not found")
     }
 
     return { unknownCustomFields: "", customFields: [] };
@@ -250,16 +292,16 @@ export default function CreateIssueForm({ draftValues, enableDrafts = true }: Cr
         <Form.TextField {...(itemProps[epicNameField.key] as Form.ItemProps<string>)} title={epicNameField.name} />
       ) : null}
 
-      <Form.TextField {...itemProps.summary} title="Summary" placeholder="Short summary for the issue" />
+      <Form.TextField {...itemProps.summary} title="Title" placeholder="Short summary for the issue" />
 
-      {issueLinksAutocompleteUrl && selectedProject ? (
+      {/* {issueLinksAutocompleteUrl && selectedProject ? (
         <FormParentDropdown
           {...itemProps.parent}
           autocompleteUrl={issueLinksAutocompleteUrl}
           epicsOnly={epicsOnly}
           projectId={selectedProject.id}
         />
-      ) : null}
+      ) : null} */}
 
       <Form.TextArea
         {...itemProps.description}
@@ -268,7 +310,7 @@ export default function CreateIssueForm({ draftValues, enableDrafts = true }: Cr
         enableMarkdown
       />
 
-      <FormUserDropdown
+      {/* <FormUserDropdown
         {...itemProps.assigneeId}
         title="Assignee"
         autocompleteUrl={selectedIssueType?.fields.assignee?.autoCompleteUrl}
@@ -285,7 +327,7 @@ export default function CreateIssueForm({ draftValues, enableDrafts = true }: Cr
             />
           );
         })}
-      </Form.Dropdown>
+      </Form.Dropdown> */}
 
       <Form.FilePicker title="Attachments" {...itemProps.attachments} canChooseDirectories={false} />
 
