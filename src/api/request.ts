@@ -20,6 +20,9 @@ export function normalizeBaseUrl(raw: string): string {
 
 export const getBaseUrl = () => normalizeBaseUrl(getPreferenceValues<{ siteUrl: string }>().siteUrl);
 
+/** Scheme + host + port only (no path). Use when Jira is behind a subpath: images in HTML use paths from site root. */
+export const getHostUrl = () => new URL(getBaseUrl()).origin;
+
 export async function request<T>(path: string, options: RequestOptions = { method: "GET" }) {
   const response = await rawRequest(path, options);
   return response?.json() as T;

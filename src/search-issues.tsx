@@ -138,7 +138,7 @@ export function SearchIssues({ query: initialQuery }: SearchIssuesProps) {
       )}
 
       <List.Section
-        title={query.length > 0 ? "Search Results" : "Created Recently"}
+        title={query.length > 0 ? "Search Results" : "Recently Created"}
         subtitle={issues && issues.length > 1 ? `${issues.length} issues` : "1 issue"}
       >
         {issues?.map((issue) => {

@@ -3,7 +3,7 @@ import { getAvatarIcon, useCachedPromise } from "@raycast/utils";
 import { useMemo } from "react";
 
 import { getIssue, Issue } from "../api/issues";
-import { getAuthenticatedUri, getBaseUrl } from "../api/request";
+import { getAuthenticatedUri, getHostUrl } from "../api/request";
 import { getProjectAvatar, getUserAvatar } from "../helpers/avatars";
 import { formatDate, getCustomFieldsForDetail, getMarkdownFromHtml, getStatusColor } from "../helpers/issues";
 import { replaceAsync } from "../helpers/string";
@@ -30,12 +30,12 @@ export default function IssueDetail({ initialIssue, issueKey }: IssueDetailProps
         return null;
       }
 
-      const baseUrl = getBaseUrl();
+      const hostUrl = getHostUrl();
       const description = issue.renderedFields?.description ?? "";
       // Resolve all the image URLs to data URIs in the cached promise for better performance
-      // Jira images use partial URLs, so we need to prepend the base URL
+      // Jira images use site-root paths; prepend host origin (not the Jira base path) so paths like /jira/secure/... resolve
       const resolvedDescription = await replaceAsync(description, /src="(.*?)"/g, async (_, uri) => {
-        const dataUri = await getAuthenticatedUri(`${baseUrl}${uri}`, "image/jpeg");
+        const dataUri = await getAuthenticatedUri(`${hostUrl}${uri}`, "image/jpeg");
         return `src="${dataUri}"`;
       });
       issue.renderedFields.description = resolvedDescription;
