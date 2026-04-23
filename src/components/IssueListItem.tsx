@@ -12,9 +12,11 @@ import IssueActions from "./IssueActions";
 type IssueListItemProps = {
   issue: Issue;
   mutate: MutatePromise<Issue[] | undefined>;
+  onVisit?: (issue: Issue) => void;
+  onClearRecentIssues?: () => void;
 };
 
-export default function IssueListItem({ issue, mutate }: IssueListItemProps) {
+export default function IssueListItem({ issue, mutate, onVisit, onClearRecentIssues }: IssueListItemProps) {
   const updatedAt = new Date(issue.fields.updated);
   const assignee = issue.fields.assignee;
   const { issues: epicIssues } = useEpicIssues(issue?.id ?? "");
@@ -59,7 +61,14 @@ export default function IssueListItem({ issue, mutate }: IssueListItemProps) {
       subtitle={issue.key}
       accessories={accessories}
       actions={
-        <IssueActions issue={issue} mutate={mutate} showDetailsAction={true} showChildIssuesAction={hasChildIssues} />
+        <IssueActions
+          issue={issue}
+          mutate={mutate}
+          onVisit={onVisit}
+          showDetailsAction={true}
+          showChildIssuesAction={hasChildIssues}
+          onClearRecentIssues={onClearRecentIssues}
+        />
       }
     />
   );

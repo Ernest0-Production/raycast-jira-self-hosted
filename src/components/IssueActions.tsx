@@ -35,9 +35,11 @@ type IssueActionsProps = {
   issue: Issue | TIssueDetail;
   mutate?: MutatePromise<Issue[] | undefined>;
   mutateDetail?: MutatePromise<Issue | TIssueDetail | null>;
+  onVisit?: (issue: Issue | TIssueDetail) => void;
   showDetailsAction?: boolean;
   showAttachmentsAction?: boolean;
   showChildIssuesAction?: boolean;
+  onClearRecentIssues?: () => void;
 };
 
 type MutateParams = {
@@ -49,9 +51,11 @@ export default function IssueActions({
   issue,
   mutate,
   mutateDetail,
+  onVisit,
   showDetailsAction,
   showAttachmentsAction,
   showChildIssuesAction,
+  onClearRecentIssues,
 }: IssueActionsProps) {
   const { myself } = getJiraCredentials();
   const issueUrl = getIssueUrl(issue.key);
@@ -158,6 +162,9 @@ export default function IssueActions({
             title="Show Details"
             icon={Icon.Sidebar}
             target={<IssueDetail initialIssue={issue} issueKey={issue.key} />}
+            onPush={() => {
+              onVisit?.(issue);
+            }}
           />
         ) : null}
 
@@ -166,12 +173,16 @@ export default function IssueActions({
             title={`Open in ${open_in.name}`}
             icon={Icon.Globe}
             onAction={async () => {
+              onVisit?.(issue);
               open(issueUrl, open_in);
               await closeMainWindow();
             }}
           />
         ) : (
-            <Action.OpenInBrowser url={issueUrl} />
+            <Action.OpenInBrowser url={issueUrl}
+              onOpen={() => {
+                onVisit?.(issue);
+              }} />
         )}
 
         {showAttachmentsAction && "attachment" in issue.fields ? (
@@ -304,6 +315,8 @@ export default function IssueActions({
             }
           }}
         />
+
+        <Action title="Clear Visited History" icon={Icon.Trash} onAction={onClearRecentIssues} />
       </ActionPanel.Section>
     </ActionPanel>
   );
