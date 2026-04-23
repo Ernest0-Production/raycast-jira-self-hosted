@@ -65,7 +65,13 @@ export async function rawRequest(path: string, options: RequestOptions = { metho
   }
 }
 
+const uriCache = new Map<string, string>();
+
 export const getAuthenticatedUri = async (uri: string, contentType: string) => {
+  if (uriCache.has(uri)) {
+    return uriCache.get(uri)!;
+  }
+
   const { authorizationHeader } = getJiraCredentials();
   const response = await fetch(uri, {
     headers: {
@@ -76,6 +82,7 @@ export const getAuthenticatedUri = async (uri: string, contentType: string) => {
 
   if (response.ok) {
     const dataUri = `data:${contentType};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
+    uriCache.set(uri, dataUri);
     return dataUri;
   } else {
     const result = await response.json();

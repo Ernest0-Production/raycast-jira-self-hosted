@@ -149,6 +149,16 @@ type GetIssuesResponse = {
   issues: Issue[];
 };
 
+async function resolveUserAvatars(...users: (User | null | undefined)[]) {
+  await Promise.all(
+    users.map(async (user) => {
+      if (user?.avatarUrls?.["32x32"]) {
+        user.avatarUrls["32x32"] = await getAuthenticatedUri(user.avatarUrls["32x32"], "image/jpeg");
+      }
+    }),
+  );
+}
+
 export async function getIssues({ jql } = { jql: "" }) {
   const params = {
     fields: "summary,updated,issuetype,status,priority,assignee,project,watches,subtasks,parent",
@@ -167,6 +177,12 @@ export async function getIssues({ jql } = { jql: "" }) {
   const resolvedIssues = await Promise.all(
     result.issues.map(async (issue) => {
       issue.fields.issuetype.iconUrl = await getAuthenticatedUri(issue.fields.issuetype.iconUrl, "image/jpeg");
+      if (issue.fields.assignee?.avatarUrls?.["32x32"]) {
+        issue.fields.assignee.avatarUrls["32x32"] = await getAuthenticatedUri(
+          issue.fields.assignee.avatarUrls["32x32"],
+          "image/jpeg",
+        );
+      }
       return issue;
     }),
   );
@@ -325,6 +341,8 @@ export async function getIssue(issueIdOrKey: string) {
       "image/jpeg",
     );
   }
+
+  await resolveUserAvatars(issue.fields.assignee, issue.fields.reporter);
 
   return issue;
 }
