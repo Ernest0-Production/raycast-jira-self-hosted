@@ -11,6 +11,9 @@
     "Productivity"
   ],
   "license": "MIT",
+  "engines": {
+    "node": ">=22.22.2"
+  },
   "commands": [
     {
       "name": "create-issue",
