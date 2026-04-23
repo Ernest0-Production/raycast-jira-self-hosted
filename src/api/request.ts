@@ -52,8 +52,14 @@ export async function rawRequest(path: string, options: RequestOptions = { metho
 
     return response;
   } else {
-    const result = await response.json();
-    throw new Error(JSON.stringify(result));
+    const text = await response.text();
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error(`HTTP ${response.status}: ${text.length > 800 ? `${text.slice(0, 800)}…` : text}`);
+    }
+    throw new Error(JSON.stringify(parsed));
   }
 }
 
@@ -64,21 +70,25 @@ export const getAuthenticatedUri = async (uri: string, contentType: string) => {
     return uriCache.get(uri)!;
   }
 
-  const { authorizationHeader } = getJiraCredentials();
-  const response = await jiraFetch(uri, {
-    headers: {
-      Authorization: authorizationHeader,
-    },
-  });
+  try {
+    const { authorizationHeader } = getJiraCredentials();
+    const response = await jiraFetch(uri, {
+      headers: {
+        Authorization: authorizationHeader,
+      },
+    });
 
-  if (response.ok) {
-    const dataUri = `data:${contentType};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
-    uriCache.set(uri, dataUri);
-    return dataUri;
-  } else {
-    const result = await response.json();
-    throw new Error(JSON.stringify(result));
+    if (response.ok) {
+      const dataUri = `data:${contentType};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
+      uriCache.set(uri, dataUri);
+      return dataUri;
+    }
+  } catch {
+    // Network/TLS or body read errors
   }
+  // Error responses are often HTML, not JSON; never use response.json() here.
+  // Fall back to the original URL so lists/detail still render.
+  return uri;
 };
 
 export async function autocomplete<T>(url: string, queryParams: Record<string, string>) {
@@ -101,7 +111,13 @@ export async function autocomplete<T>(url: string, queryParams: Record<string, s
   if (response.ok) {
     return response.json() as T;
   } else {
-    const result = await response.json();
-    throw new Error(JSON.stringify(result));
+    const text = await response.text();
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error(`HTTP ${response.status}: ${text.length > 800 ? `${text.slice(0, 800)}…` : text}`);
+    }
+    throw new Error(JSON.stringify(parsed));
   }
 }
