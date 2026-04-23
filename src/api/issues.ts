@@ -331,6 +331,12 @@ export type Attachment = {
   author: User;
 };
 
+export type Timetracking = {
+  originalEstimate?: string;
+  remainingEstimate?: string;
+  timeSpent?: string;
+};
+
 export type IssueDetail = Issue & {
   names: Record<string, string>;
   schema: Record<string, Schema>;
@@ -344,6 +350,7 @@ export type IssueDetail = Issue & {
     parent?: Issue;
     duedate: string | null;
     attachment: Attachment[];
+    timetracking?: Timetracking | null;
   } & Record<string, unknown>;
   renderedFields: Record<string, string | null | undefined>;
 };

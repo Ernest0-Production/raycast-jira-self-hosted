@@ -186,6 +186,22 @@ export default function IssueDetail({ initialIssue, issueKey }: IssueDetailProps
             <Detail.Metadata.Label title="Due Date" text={formatDate(issue.fields.duedate)} />
           ) : null}
 
+          {issue ? (
+            <>
+              <Detail.Metadata.Separator />
+              <Detail.Metadata.Label
+                title="Original Estimate"
+                text={issue.fields.timetracking?.originalEstimate ?? "None"}
+              />
+              <Detail.Metadata.Label title="Remaining" text={issue.fields.timetracking?.remainingEstimate ?? "None"} />
+              <Detail.Metadata.Label
+                title="Time Spent"
+                text={issue.fields.timetracking?.timeSpent ?? "None"}
+                icon={Icon.Clock}
+              />
+            </>
+          ) : null}
+
           <IssueDetailCustomFields fields={customMetadataFields} />
         </Detail.Metadata>
       }
