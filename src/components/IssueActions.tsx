@@ -21,6 +21,7 @@ import { autocompleteUsers, User } from "../api/users";
 import { getUserAvatar } from "../helpers/avatars";
 import { getErrorMessage } from "../helpers/errors";
 import { generateBranchName } from "../helpers/issues";
+import { getIssueUrl } from "../helpers/urls";
 
 import CreateIssueForm from "./CreateIssueForm";
 import IssueAttachments from "./IssueAttachments";
@@ -52,8 +53,8 @@ export default function IssueActions({
   showAttachmentsAction,
   showChildIssuesAction,
 }: IssueActionsProps) {
-  const { siteUrl, myself } = getJiraCredentials();
-  const issueUrl = `${siteUrl}/browse/${issue.key}`;
+  const { myself } = getJiraCredentials();
+  const issueUrl = getIssueUrl(issue.key);
 
   async function mutateWithOptimisticUpdate({ asyncUpdate, optimisticUpdate }: MutateParams) {
     if (mutate) {

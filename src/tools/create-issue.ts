@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 
 import { createIssue } from "../api/issues";
-import { getJiraCredentials } from "../api/jiraCredentials";
+import { getIssueUrl } from "../helpers/urls";
 import { withJiraCredentials } from "../helpers/withJiraCredentials";
 
 type Input = {
@@ -50,10 +50,7 @@ export default withJiraCredentials(async function (input: Input) {
     return "The issue was properly created, but couldn't be found.";
   }
 
-  const { siteUrl } = getJiraCredentials();
-  const url = `${siteUrl}/browse/${issue.key}`;
-
-  return { ...issue, url };
+  return { ...issue, url: getIssueUrl(issue.key) };
 });
 
 export const confirmation = withJiraCredentials(async (input: Input) => {

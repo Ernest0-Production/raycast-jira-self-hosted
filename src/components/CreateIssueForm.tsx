@@ -22,13 +22,13 @@ import {
   getCreateIssueMetadata,
   IssueTypeWithCustomFields,
 } from "../api/issues";
-import { getJiraCredentials } from "../api/jiraCredentials";
 import { getLabels } from "../api/labels";
 import { getProjects } from "../api/projects";
 import { getUsers } from "../api/users";
 import { getProjectAvatar } from "../helpers/avatars";
 import { getErrorMessage } from "../helpers/errors";
 import { CustomFieldSchema, getCustomFieldsForCreateIssue } from "../helpers/issues";
+import { getIssueUrl } from "../helpers/urls";
 
 import IssueDetail from "./IssueDetail";
 import IssueFormCustomFields from "./IssueFormCustomFields";
@@ -82,8 +82,7 @@ export default function CreateIssueForm({ draftValues, enableDrafts = false }: C
         const issue = await createIssue(values, { customFields: selectedIssueType?.fields });
 
         if (issue) {
-          const { siteUrl } = getJiraCredentials();
-          const issuePageUrl = `${siteUrl}/browse/${issue.key}`;
+          const issuePageUrl = getIssueUrl(issue.key);
 
           toast.style = Toast.Style.Success;
           toast.title = `Created issue • ${issue.key}` + (copyURLtoClipboard ? " (URL copied)" : "");

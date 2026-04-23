@@ -1,7 +1,7 @@
 import { Clipboard, PopToRootType, closeMainWindow, getPreferenceValues, open, showHUD } from "@raycast/api";
 import { useEffect } from "react";
 
-import { getBaseUrl } from "./api/request";
+import { getIssueUrlFromPreferences } from "./helpers/urls";
 
 const issueKeyRegex = /^\w{2,}-\d+$/gm;
 function isValidIssueKey(input: string): boolean {
@@ -26,7 +26,7 @@ export default function OpenFromClipboard() {
       }
 
       const { open_in } = getPreferenceValues<Preferences>();
-      await open(`${getBaseUrl()}/browse/${clipboardText}`, open_in ?? undefined);
+      await open(getIssueUrlFromPreferences(clipboardText), open_in ?? undefined);
       await closeMainWindow({ clearRootSearch: true, popToRootType: PopToRootType.Immediate });
     }
     go();
