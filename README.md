@@ -1,10 +1,22 @@
 # Jira
 
-Create, access and modify issues and sprints.
+Create, access and modify issues and sprints. Supports **Jira Server and Data Center** (version 8.14+).
 
-## Logging in with an API token
+## Setup
 
-The Jira extension supports OAuth authentication by default. But if you want, you can log in with an API token instead. To do so, you must:
+1. Open any command from the Jira extension, then press `⌘` + `K` → **Configure Extension**.
+2. Fill in the required fields:
+   - **Jira Base URL** — full URL including the context path if used, e.g. `https://jira.company.com` or `https://company.com/jira`.
+   - **Username** — your Jira login name.
+   - **Password / API Token** — your Jira password, or a Personal Access Token if your instance supports it.
+   - **Auth Type** — choose **Basic** (username + password/token encoded as Base64) or **Bearer** (for Personal Access Tokens on Data Center 8.14+).
 
-1. Get an API token as described [here](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/).
-2. Select any command from the Jira extension, then press `⌘` + `K` and scroll down to `Configure Extension`. Enter your email, API token, and Jira site URL (without `https://`) on the right. Note that all three must be provided to use API tokens.
+## Optional Settings
+
+- **Trust self-signed SSL certificates** — enable if your Jira instance uses a self-signed certificate. Not recommended for production environments.
+
+## Notes
+
+- This extension targets **Jira Server / Data Center only**. Jira Cloud (`*.atlassian.net`) is not supported.
+- User identities use the Jira **username** (`name` field), not `accountId`.
+- The minimum supported Jira version is **8.14** for PAT (Bearer) authentication. Basic authentication works with all Jira Server versions.

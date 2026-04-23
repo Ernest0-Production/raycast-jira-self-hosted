@@ -1,17 +1,9 @@
+import https from "https";
+
+import { getPreferenceValues } from "@raycast/api";
 import fetch, { RequestInit } from "node-fetch";
 
 import { getJiraCredentials } from "../api/jiraCredentials";
-import { getPreferenceValues } from "@raycast/api";
-import https from "https";
-
-import JiraApi = require("jira-client");
-export const jira = new JiraApi({
-  protocol: "https",
-  host: "srt.fix-price.ru/jira",
-  username: "EBabayan",
-  password: "tYsjav-pogco0-piqgus",
-  strictSSL: true,
-});
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -23,11 +15,17 @@ type RequestOptions = Partial<{
   useAgileApi: boolean;
 }>;
 
-export const getBaseUrl = () => {
-  return getPreferenceValues().siteUrl;
-};
+export function normalizeBaseUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
 
-const agent = new https.Agent({ rejectUnauthorized: false });
+export const getBaseUrl = () => normalizeBaseUrl(getPreferenceValues<{ siteUrl: string }>().siteUrl);
+
+const agent = (() => {
+  const { insecureSSL } = getPreferenceValues<{ insecureSSL: boolean }>();
+  return insecureSSL ? new https.Agent({ rejectUnauthorized: false }) : undefined;
+})();
 
 export async function request<T>(path: string, options: RequestOptions = { method: "GET" }) {
   const response = await rawRequest(path, options);
@@ -84,7 +82,6 @@ export const getAuthenticatedUri = async (uri: string, contentType: string) => {
     throw new Error(JSON.stringify(result));
   }
 };
-
 
 export async function autocomplete<T>(url: string, queryParams: Record<string, string>) {
   const { authorizationHeader } = getJiraCredentials();

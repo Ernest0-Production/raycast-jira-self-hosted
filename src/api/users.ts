@@ -8,8 +8,10 @@ export type User = {
 };
 
 export async function getUsers() {
-  const result = await request<User[]>("/user/search", { params: { username: "." } });
-  return result
+  // Jira Server/DC uses the `username` param for user search.
+  // The "." wildcard returns all users accessible to the current user.
+  const result = await request<User[]>("/user/search", { params: { username: ".", maxResults: "200" } });
+  return result ?? [];
 }
 
 export function getMyself() {

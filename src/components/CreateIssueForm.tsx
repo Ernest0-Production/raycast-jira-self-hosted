@@ -1,11 +1,6 @@
 import { Action, ActionPanel, Form, Icon, showToast, Toast, Clipboard, useNavigation } from "@raycast/api";
 import { FormValidation, useCachedPromise, useCachedState, useForm, usePromise } from "@raycast/utils";
 import { useEffect, useMemo, useState } from "react";
-import { chain } from "stream-chain";
-import { pick } from 'stream-json/filters/Pick'
-import { parser } from "stream-json";
-import { Readable } from 'stream';
-import { Response } from "node-fetch";
 
 import {
   createIssue,
@@ -15,7 +10,6 @@ import {
   addAttachment,
   Priority,
   getCreateIssueMetadata,
-  IssueType,
   IssueTypeWithCustomFields,
 } from "../api/issues";
 import { getLabels } from "../api/labels";
@@ -25,8 +19,6 @@ import { getProjectAvatar } from "../helpers/avatars";
 import { getErrorMessage } from "../helpers/errors";
 import { CustomFieldSchema, getCustomFieldsForCreateIssue } from "../helpers/issues";
 
-import FormParentDropdown from "./FormParentDropdown";
-import FormUserDropdown from "./FormUserDropdown";
 import IssueDetail from "./IssueDetail";
 import IssueFormCustomFields from "./IssueFormCustomFields";
 
@@ -160,57 +152,17 @@ export default function CreateIssueForm({ draftValues, enableDrafts = false }: C
     { execute: !!values.projectId },
   );
 
-  const selectedProject = projects?.find((project) => project.id === values.projectId);
-
   const { data: issueMetadata } = useCachedPromise(
     (projectId, issueTypeId) => getCreateIssueMetadata(projectId, issueTypeId),
     [values.projectId, values.issueTypeId],
     { execute: !!values.projectId && !!values.issueTypeId },
   );
 
-  const { data: issueTypes } = usePromise(
-    async (metadata: IssueTypeWithCustomFields[] | null | undefined): Promise<IssueTypeWithCustomFields[]> => {
-      if (!metadata) return [];
+  const issueTypes = issueMetadata ?? [];
 
-      // const pipeline = chain([
-      //   Readable.from(metadata.body!),
-      //   parser(),
-      //   pick({ filter: "values" })
-      // ]);
-
-      // console.log(metadata[0])
-      let result;
-      return [
-        {
-          id: "1",
-          name: "1",
-          iconUrl: "1",
-          subtask: false,
-          fields: {}
-        }
-      ]
-      // try {
-      //   for await (const data of pipeline) {
-      //     console.log(data)
-      //     result = data.value;
-      //     break;
-      //   }
-      //   console.log("result", result)
-      //   return result || [];
-      // } catch (err) {
-      //   throw err;
-      // }
-    },
-    [issueMetadata],
-    {
-      execute: !!issueMetadata
-    }
+  const selectedIssueType: IssueTypeWithCustomFields | undefined = issueTypes?.find(
+    (issueType) => issueType.id === values.issueTypeId,
   );
-
-  const selectedIssueType: IssueTypeWithCustomFields | undefined = issueTypes?.find((issueType) => issueType.id === values.issueTypeId);
-
-  const epicsOnly = !selectedIssueType?.subtask;
-  const issueLinksAutocompleteUrl = selectedIssueType?.fields.issuelinks?.autoCompleteUrl;
 
   const priorityField = selectedIssueType?.fields.priority;
   useEffect(() => {
@@ -218,7 +170,6 @@ export default function CreateIssueForm({ draftValues, enableDrafts = false }: C
       setValue("priorityId", (priorityField.defaultValue as Priority).id);
     }
   }, [priorityField]);
-  const priorities = priorityField?.allowedValues as Priority[];
 
   const components = selectedIssueType?.fields.components?.allowedValues as Component[];
   const fixVersions = selectedIssueType?.fields.fixVersions?.allowedValues as Version[];

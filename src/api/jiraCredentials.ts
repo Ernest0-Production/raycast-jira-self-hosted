@@ -1,3 +1,5 @@
+import https from "https";
+
 import { getPreferenceValues } from "@raycast/api";
 import fetch from "node-fetch";
 
@@ -9,42 +11,43 @@ type JiraCredentials = {
   myself: User;
 };
 
+function normalizeUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
 export const jiraWithApiToken = {
   authorize: async () => {
-    const { siteUrl, token, email } = getPreferenceValues();
+    const { siteUrl, username, token, authType, insecureSSL } = getPreferenceValues<Preferences>();
+    const baseUrl = normalizeUrl(siteUrl);
 
-    let hostname;
-    try {
-      hostname = new URL(siteUrl).hostname;
-    } catch (error) {
-      // If the URL isn't valid, assume a hostname was entered directly
-      hostname = siteUrl;
-    }
+    const authorizationHeader =
+      authType === "bearer" ? `Bearer ${token}` : `Basic ${Buffer.from(`${username}:${token}`).toString("base64")}`;
 
-    const authorizationHeader = `Bearer ${token}`;
+    const agent = insecureSSL ? new https.Agent({ rejectUnauthorized: false }) : undefined;
 
-    // const myselfResponse = await fetch(`https://${hostname}/rest/api/2/myself`, {
-    //   headers: {
-    //     Authorization: authorizationHeader,
-    //     Accept: "application/json",
-    //   },
-    // });
+    const myselfResponse = await fetch(`${baseUrl}/rest/api/2/myself`, {
+      headers: {
+        Authorization: authorizationHeader,
+        Accept: "application/json",
+      },
+      agent,
+    });
 
-    try {
-      // const myself = (await myselfResponse.json()) as User;
-      jiraCredentials = {
-        siteUrl: siteUrl,
-        authorizationHeader: authorizationHeader,
-        myself: {
-          name: "EBabayan",
-          displayName: "Ernest",
-        },
-      };
-    } catch (error) {
+    if (!myselfResponse.ok) {
       throw new Error(
-        `Error authenticating with Jira. Error code:. Please check your credentials in the extension preferences.`,
+        `Authentication failed (HTTP ${myselfResponse.status}). Please check your credentials in the extension preferences.`,
       );
     }
+
+    const myself = (await myselfResponse.json()) as User;
+
+    jiraCredentials = {
+      siteUrl: baseUrl,
+      authorizationHeader,
+      myself,
+    };
+
     return token;
   },
 };

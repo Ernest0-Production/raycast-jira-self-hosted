@@ -9,7 +9,7 @@ export type Project = {
   style: "classic" | "next-gen";
 };
 
-type GetProjectsResponse = Project[]
+type GetProjectsResponse = Project[];
 
 export async function getProjects(query?: string) {
   const params = { maxResults: "100", query: query ?? "" };
@@ -17,12 +17,12 @@ export async function getProjects(query?: string) {
   const result = await request<GetProjectsResponse>("/project", { params });
 
   if (!query) {
-    return result
+    return result;
   } else {
-    const lowerCasedQuery = query.toLowerCase()
-    return result?.filter((result) =>
-      result.name.toLowerCase().includes(lowerCasedQuery)
-      || result.key.toLowerCase().includes(lowerCasedQuery)
-    )
+    const lowerCasedQuery = query.toLowerCase();
+    return result?.filter(
+      (result) =>
+        result.name.toLowerCase().includes(lowerCasedQuery) || result.key.toLowerCase().includes(lowerCasedQuery),
+    );
   }
 }

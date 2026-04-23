@@ -2,15 +2,13 @@ import fs from "fs";
 
 import { format } from "date-fns";
 import FormData from "form-data";
-import markdownToAdf from "md-to-adf";
 
 import { IssueFormValues } from "../components/CreateIssueForm";
 import { CustomFieldSchema, getCustomFieldValue } from "../helpers/issues";
 
 import { Project } from "./projects";
-import { autocomplete, getAuthenticatedUri, rawRequest, request } from "./request";
+import { autocomplete, getAuthenticatedUri, request } from "./request";
 import { User } from "./users";
-import { Response } from "node-fetch";
 
 export type IssueType = {
   id: string;
@@ -42,13 +40,8 @@ export async function createIssue(values: IssueFormValues, { customFields }: Cre
   };
 
   if (values.description) {
-    // This library is the most reliable one I could find that does the job.
-    // However, it doesn't seem to be actively maintained and makes use of an
-    // obsolete NPM package called adf-builder. This could break at some point.
-    // In the meantime, writing a markdown to ADF util seems overkill so let's
-    // wait for any status updates on the following issue:
-    // https://jira.atlassian.com/browse/JRACLOUD-77436
-    jsonValues.description = markdownToAdf(values.description);
+    // Jira Server/DC REST API v2 expects a plain string for description
+    jsonValues.description = values.description;
   }
 
   if (values.parent) {
@@ -58,7 +51,7 @@ export async function createIssue(values: IssueFormValues, { customFields }: Cre
   }
 
   if (values.assigneeId) {
-    jsonValues.assignee = { id: values.assigneeId };
+    jsonValues.assignee = { name: values.assigneeId };
   }
 
   if (values.priorityId) {
@@ -203,33 +196,34 @@ export type IssueTypeWithCustomFields = IssueType & {
 };
 
 type GetCreateIssueMetadataResponse = {
-  values: IssueTypeWithCustomFields[]
+  projects: {
+    id: string;
+    key: string;
+    issuetypes: IssueTypeWithCustomFields[];
+  }[];
 };
 
 export async function getCreateIssueMetadataSummary(projectId: string): Promise<IssueTypeWithCustomFields[]> {
-  console.log("getCreateIssueMetadataSummary")
-  const result = await request<GetCreateIssueMetadataResponse>(
-    `/issue/createmeta/${projectId}/issuetypes`,
-    {
-      params: { maxResults: "1" }
-    }
-  )
+  const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, {
+    params: { projectIds: projectId },
+  });
 
-  console.log(result.values)
-  return result.values;
+  return result?.projects?.[0]?.issuetypes ?? [];
 }
 
-export async function getCreateIssueMetadata(projectId: string, issueTypeId: string): Promise<IssueTypeWithCustomFields[] | null> {
-  return []
-  const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta/${projectId}/issuetypes/${issueTypeId}`, {
-    params: { maxResults: "1" }
-  })
-  console.log(result.values)
-  // const result = await rawRequest(`/issue/createmeta/${projectId}/issuetypes/${issueTypeId}`, {
-  //   params: { maxResults: "50" }
-  // })
+export async function getCreateIssueMetadata(
+  projectId: string,
+  issueTypeId: string,
+): Promise<IssueTypeWithCustomFields[]> {
+  const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, {
+    params: {
+      projectIds: projectId,
+      issuetypeIds: issueTypeId,
+      expand: "projects.issuetypes.fields",
+    },
+  });
 
-  return result.values;
+  return result?.projects?.[0]?.issuetypes ?? [];
 }
 
 export async function updateIssue(issueIdOrKey: string, body: Record<string, unknown>) {
@@ -257,10 +251,10 @@ export async function createIssueTransition(issueIdOrKey: string, transitionId: 
   });
 }
 
-export async function updateIssueAssignee(issueIdOrKey: string, accountId: string | null) {
+export async function updateIssueAssignee(issueIdOrKey: string, username: string | null) {
   return request(`/issue/${issueIdOrKey}/assignee`, {
     method: "PUT",
-    body: JSON.stringify({ accountId }),
+    body: JSON.stringify({ name: username }),
   });
 }
 
@@ -270,10 +264,10 @@ export async function startWatchingIssue(issueIdOrKey: string) {
   });
 }
 
-export async function stopWatchingIssue(issueIdOrKey: string, accountId: string) {
+export async function stopWatchingIssue(issueIdOrKey: string, username: string) {
   return request(`/issue/${issueIdOrKey}/watchers`, {
     method: "DELETE",
-    params: { accountId: accountId },
+    params: { username: username },
   });
 }
 

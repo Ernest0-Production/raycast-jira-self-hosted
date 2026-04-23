@@ -18,15 +18,9 @@ const FormUserDropdown = forwardRef(
     const [query, setQuery] = useState<string>("");
 
     const { data: users, isLoading: isLoadingUsers } = useCachedPromise(
-      async (autocompleteUrl, query) => {
-        if (!autocompleteUrl) {
-          // console.log("autocompleteUrl not passed")
-          return Promise.resolve([]);
-        }
-
-        return new Promise(resolve => {
-          resolve(autocomplete(autocompleteUrl, { query }))
-        });
+      async (autocompleteUrl, query): Promise<User[]> => {
+        if (!autocompleteUrl) return [];
+        return autocomplete<User[]>(autocompleteUrl, { username: query });
       },
       [autocompleteUrl, query],
       { keepPreviousData: true },
@@ -45,9 +39,7 @@ const FormUserDropdown = forwardRef(
         {users?.map((user) => {
           const title = user.name === myself.name ? `${user.displayName} (me)` : user.displayName;
 
-          return (
-            <Form.Dropdown.Item key={user.name} value={user.name} title={title} icon={getUserAvatar(user)} />
-          );
+          return <Form.Dropdown.Item key={user.name} value={user.name} title={title} icon={getUserAvatar(user)} />;
         })}
 
         <Form.Dropdown.Item title="Unassigned" value="" icon={Icon.Person} />

@@ -5,7 +5,6 @@ type GetLabelsResponse = {
 };
 
 export async function getLabels() {
-  // const result = await request<GetLabelsResponse>("/label");
-  // return result?.values;
-  return []
+  const result = await request<GetLabelsResponse>("/label");
+  return result?.values ?? [];
 }

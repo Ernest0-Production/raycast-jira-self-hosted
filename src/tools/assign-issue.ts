@@ -5,7 +5,7 @@ type Input = {
   /** The ID or key of the issue to assign */
   issueIdOrKey: string;
 
-  /** The account ID of the user to assign the issue to. Set to an empty string to unassign. */
+  /** The username (login name) of the user to assign the issue to. Set to an empty string to unassign. */
   assigneeId?: string;
 
   /** The confirmation object to be displayed to the user */

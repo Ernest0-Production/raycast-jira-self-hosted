@@ -6,10 +6,7 @@ import { User } from "../api/users";
 
 export function getUserAvatar(user?: User | null) {
   if (!user) return Icon.PersonCircle;
-
-  return getAvatarIcon(user.displayName)
   if (!user.avatarUrls) return getAvatarIcon(user.displayName);
-
   return user.avatarUrls["32x32"];
 }
 

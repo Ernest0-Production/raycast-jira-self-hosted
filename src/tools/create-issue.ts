@@ -17,7 +17,7 @@ type Input = {
   /** A detailed description of the issue */
   description?: string;
 
-  /** The ID of the user to assign the issue to. Don't set anything if the user didn't specify one. */
+  /** The username (login name) of the user to assign the issue to. Don't set anything if the user didn't specify one. */
   assigneeId?: string;
 
   /** Array of label strings to be assigned to the issue */
@@ -35,7 +35,15 @@ type Input = {
 };
 
 export default withJiraCredentials(async function (input: Input) {
-  const payload = { ...input, dueDate: input.dueDate ? new Date(input.dueDate) : undefined };
+  const payload = {
+    parent: "",
+    priorityId: "",
+    attachments: [] as string[],
+    description: "",
+    ...input,
+    assigneeId: input.assigneeId ?? "",
+    dueDate: input.dueDate ? new Date(input.dueDate) : undefined,
+  };
   const issue = await createIssue(payload, {});
 
   if (!issue) {
@@ -43,7 +51,7 @@ export default withJiraCredentials(async function (input: Input) {
   }
 
   const { siteUrl } = getJiraCredentials();
-  const url = `${siteUrl.startsWith("https://") ? siteUrl : `https://${siteUrl}`}/browse/${issue.key}`;
+  const url = `${siteUrl}/browse/${issue.key}`;
 
   return { ...issue, url };
 });

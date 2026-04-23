@@ -1,5 +1,3 @@
-import markdownToAdf from "md-to-adf";
-
 import { request } from "./request";
 import { User } from "./users";
 
@@ -22,14 +20,14 @@ export type Comments = {
 export async function createComment(issueIdOrKey: string, body: string) {
   return request<CreateCommentResponse>(`/issue/${issueIdOrKey}/comment`, {
     method: "POST",
-    body: JSON.stringify({ body: markdownToAdf(body) }),
+    body: JSON.stringify({ body }),
   });
 }
 
 export async function updateComment(issueIdOrKey: string, commentId: string, body: string) {
   return request(`/issue/${issueIdOrKey}/comment/${commentId}`, {
     method: "PUT",
-    body: JSON.stringify({ body: markdownToAdf(body) }),
+    body: JSON.stringify({ body }),
   });
 }
 

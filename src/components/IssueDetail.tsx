@@ -7,10 +7,10 @@ import { getAuthenticatedUri, getBaseUrl } from "../api/request";
 import { getProjectAvatar, getUserAvatar } from "../helpers/avatars";
 import { formatDate, getCustomFieldsForDetail, getMarkdownFromHtml, getStatusColor } from "../helpers/issues";
 import { replaceAsync } from "../helpers/string";
+import { useEpicIssues } from "../hooks/useIssues";
 
 import IssueActions from "./IssueActions";
 import IssueDetailCustomFields from "./IssueDetailCustomFields";
-import { useEpicIssues } from "../hooks/useIssues";
 
 type IssueDetailProps = {
   initialIssue?: Issue;
@@ -191,13 +191,15 @@ export default function IssueDetail({ initialIssue, issueKey }: IssueDetailProps
       }
       {...(issue
         ? {
-          actions: <IssueActions
-            issue={issue}
-            showAttachmentsAction={hasAttachments}
-            mutateDetail={mutate}
-            showChildIssuesAction={hasChildIssues}
-          />
-        }
+            actions: (
+              <IssueActions
+                issue={issue}
+                showAttachmentsAction={hasAttachments}
+                mutateDetail={mutate}
+                showChildIssuesAction={hasChildIssues}
+              />
+            ),
+          }
         : null)}
     />
   );

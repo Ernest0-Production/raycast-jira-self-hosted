@@ -73,43 +73,43 @@ export function SearchIssues({ query: initialQuery }: SearchIssuesProps) {
       throttle
       {...(projects
         ? {
-          searchBarAccessory: (
-            <List.Dropdown
-              tooltip="Filter issues by project"
-              onChange={(key) => {
-                setProjectQuery("");
-                setCachedProject(projects?.find((p) => p.key === key));
-              }}
-              value={cachedProject?.key ?? ""}
-              throttle
-              isLoading={isLoadingProjects}
-              onSearchTextChange={setProjectQuery}
-            >
-              {cachedProject && !isSearching ? (
-                <List.Dropdown.Item
-                  key={cachedProject.key}
-                  title={`${cachedProject.name} (${cachedProject.key})`}
-                  value={cachedProject.key}
-                  icon={getProjectAvatar(cachedProject)}
-                />
-              ) : null}
-              {projects
-                .filter((project) => (cachedProject && !isSearching ? project.id !== cachedProject?.id : true))
-                .map((project) => {
-                  return (
-                    <List.Dropdown.Item
-                      key={project.id}
-                      title={`${project.name} (${project.key})`}
-                      value={project.key}
-                      icon={getProjectAvatar(project)}
-                    />
-                  );
-                })}
+            searchBarAccessory: (
+              <List.Dropdown
+                tooltip="Filter issues by project"
+                onChange={(key) => {
+                  setProjectQuery("");
+                  setCachedProject(projects?.find((p) => p.key === key));
+                }}
+                value={cachedProject?.key ?? ""}
+                throttle
+                isLoading={isLoadingProjects}
+                onSearchTextChange={setProjectQuery}
+              >
+                {cachedProject && !isSearching ? (
+                  <List.Dropdown.Item
+                    key={cachedProject.key}
+                    title={`${cachedProject.name} (${cachedProject.key})`}
+                    value={cachedProject.key}
+                    icon={getProjectAvatar(cachedProject)}
+                  />
+                ) : null}
+                {projects
+                  .filter((project) => (cachedProject && !isSearching ? project.id !== cachedProject?.id : true))
+                  .map((project) => {
+                    return (
+                      <List.Dropdown.Item
+                        key={project.id}
+                        title={`${project.name} (${project.key})`}
+                        value={project.key}
+                        icon={getProjectAvatar(project)}
+                      />
+                    );
+                  })}
 
-              <List.Dropdown.Item title="All Projects" icon={Icon.List} value="" />
-            </List.Dropdown>
-          ),
-        }
+                <List.Dropdown.Item title="All Projects" icon={Icon.List} value="" />
+              </List.Dropdown>
+            ),
+          }
         : {})}
     >
       <List.Section

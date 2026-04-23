@@ -2,7 +2,6 @@ import { Color } from "@raycast/api";
 import { FormValidation } from "@raycast/utils";
 import { format } from "date-fns";
 import { groupBy, partition } from "lodash";
-import markdownToAdf from "md-to-adf";
 import { NodeHtmlMarkdown } from "node-html-markdown";
 
 import { Issue, IssueDetail, IssueTypeWithCustomFields, StatusCategoryKey } from "../api/issues";
@@ -294,7 +293,7 @@ export function getCustomFieldValue(fieldSchema: CustomFieldSchema, value: unkno
     }
     case CustomFieldSchema.textarea: {
       const typedValue = value as string;
-      return markdownToAdf(typedValue);
+      return typedValue;
     }
     case CustomFieldSchema.multiSelect:
     case CustomFieldSchema.multiCheckboxes: {
@@ -302,10 +301,13 @@ export function getCustomFieldValue(fieldSchema: CustomFieldSchema, value: unkno
       return typedValue.map((value) => ({ id: value }));
     }
     case CustomFieldSchema.radioButtons:
-    case CustomFieldSchema.select:
-    case CustomFieldSchema.userPicker: {
+    case CustomFieldSchema.select: {
       const typedValue = value as string;
       return { id: typedValue };
+    }
+    case CustomFieldSchema.userPicker: {
+      const typedValue = value as string;
+      return { name: typedValue };
     }
     case CustomFieldSchema.team: {
       const typedValue = value as string;

@@ -5,9 +5,9 @@ import { format } from "date-fns";
 import { Issue } from "../api/issues";
 import { getUserAvatar } from "../helpers/avatars";
 import { getStatusColor } from "../helpers/issues";
+import { useEpicIssues } from "../hooks/useIssues";
 
 import IssueActions from "./IssueActions";
-import { useEpicIssues } from "../hooks/useIssues";
 
 type IssueListItemProps = {
   issue: Issue;
@@ -59,12 +59,7 @@ export default function IssueListItem({ issue, mutate }: IssueListItemProps) {
       subtitle={issue.key}
       accessories={accessories}
       actions={
-        <IssueActions
-          issue={issue}
-          mutate={mutate}
-          showDetailsAction={true}
-          showChildIssuesAction={hasChildIssues}
-        />
+        <IssueActions issue={issue} mutate={mutate} showDetailsAction={true} showChildIssuesAction={hasChildIssues} />
       }
     />
   );
