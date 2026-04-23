@@ -1,5 +1,5 @@
 import { List } from "@raycast/api";
-import { MutatePromise } from "@raycast/utils";
+import type { MutatePromise } from "@raycast/utils";
 import { format } from "date-fns";
 
 import { Issue } from "../api/issues";

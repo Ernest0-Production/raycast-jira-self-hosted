@@ -1,6 +1,6 @@
 import { List } from "@raycast/api";
-import { MutatePromise } from "@raycast/utils";
-import { useState } from "react";
+import type { MutatePromise } from "@raycast/utils";
+import { type ComponentProps, useState } from "react";
 
 import { Issue } from "../api/issues";
 import { getIssueListSections } from "../helpers/issues";
@@ -13,7 +13,7 @@ type StatusIssueListProps = {
   issues?: Issue[];
   isLoading: boolean;
   mutate: MutatePromise<Issue[] | undefined>;
-  searchBarAccessory?: JSX.Element | null;
+  searchBarAccessory?: ComponentProps<typeof List>["searchBarAccessory"];
 };
 
 export default function StatusIssueList({ issues, isLoading, mutate, searchBarAccessory }: StatusIssueListProps) {

@@ -1,5 +1,5 @@
 import { Action, ActionPanel, Form, Icon, showToast, Toast, useNavigation } from "@raycast/api";
-import { MutatePromise } from "@raycast/utils";
+import type { MutatePromise } from "@raycast/utils";
 import { useState } from "react";
 
 import { addWorklog, Issue, IssueDetail } from "../api/issues";
