@@ -1,9 +1,7 @@
-import https from "https";
-
 import { getPreferenceValues } from "@raycast/api";
-import fetch, { RequestInit } from "node-fetch";
 
-import { getJiraCredentials } from "../api/jiraCredentials";
+import { jiraFetch, type RequestInit } from "./httpClient";
+import { getJiraCredentials } from "./jiraCredentials";
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -22,11 +20,6 @@ export function normalizeBaseUrl(raw: string): string {
 
 export const getBaseUrl = () => normalizeBaseUrl(getPreferenceValues<{ siteUrl: string }>().siteUrl);
 
-const agent = (() => {
-  const { insecureSSL } = getPreferenceValues<{ insecureSSL: boolean }>();
-  return insecureSSL ? new https.Agent({ rejectUnauthorized: false }) : undefined;
-})();
-
 export async function request<T>(path: string, options: RequestOptions = { method: "GET" }) {
   const response = await rawRequest(path, options);
   return response?.json() as T;
@@ -40,7 +33,7 @@ export async function rawRequest(path: string, options: RequestOptions = { metho
 
   const additionalHeaders = headers || { "Content-Type": "application/json" };
 
-  const response = await fetch(
+  const response = await jiraFetch(
     `${getBaseUrl()}/${useAgileApi ? "rest/agile/1.0" : "rest/api/2"}${path}${queryParams}`,
     {
       headers: {
@@ -48,7 +41,6 @@ export async function rawRequest(path: string, options: RequestOptions = { metho
         Accept: "application/json",
         ...additionalHeaders,
       },
-      agent: agent,
       ...rest,
     },
   );
@@ -73,11 +65,10 @@ export const getAuthenticatedUri = async (uri: string, contentType: string) => {
   }
 
   const { authorizationHeader } = getJiraCredentials();
-  const response = await fetch(uri, {
+  const response = await jiraFetch(uri, {
     headers: {
       Authorization: authorizationHeader,
     },
-    agent: agent,
   });
 
   if (response.ok) {
@@ -93,20 +84,18 @@ export const getAuthenticatedUri = async (uri: string, contentType: string) => {
 export async function autocomplete<T>(url: string, queryParams: Record<string, string>) {
   const { authorizationHeader } = getJiraCredentials();
 
-  // The url passed in parameters can already come with default query parameters
   const { origin, pathname, search } = new URL(url);
   const searchParams = new URLSearchParams(search);
   Object.entries(queryParams).forEach(([key, value]) => searchParams.set(key, value));
 
   const updatedUrl = `${origin}${pathname}?${searchParams.toString()}`;
 
-  const response = await fetch(updatedUrl, {
+  const response = await jiraFetch(updatedUrl, {
     headers: {
       Authorization: authorizationHeader,
       Accept: "application/json",
       "Content-Type": "application/json",
     },
-    agent: agent,
   });
 
   if (response.ok) {

@@ -1,8 +1,6 @@
-import https from "https";
-
 import { getPreferenceValues } from "@raycast/api";
-import fetch from "node-fetch";
 
+import { jiraFetch } from "./httpClient";
 import { User } from "./users";
 
 type JiraCredentials = {
@@ -18,20 +16,17 @@ function normalizeUrl(raw: string): string {
 
 export const jiraWithApiToken = {
   authorize: async () => {
-    const { siteUrl, username, token, authType, insecureSSL } = getPreferenceValues<Preferences>();
+    const { siteUrl, username, token, authType } = getPreferenceValues<Preferences>();
     const baseUrl = normalizeUrl(siteUrl);
 
     const authorizationHeader =
       authType === "bearer" ? `Bearer ${token}` : `Basic ${Buffer.from(`${username}:${token}`).toString("base64")}`;
 
-    const agent = insecureSSL ? new https.Agent({ rejectUnauthorized: false }) : undefined;
-
-    const myselfResponse = await fetch(`${baseUrl}/rest/api/2/myself`, {
+    const myselfResponse = await jiraFetch(`${baseUrl}/rest/api/2/myself`, {
       headers: {
         Authorization: authorizationHeader,
         Accept: "application/json",
       },
-      agent,
     });
 
     if (!myselfResponse.ok) {

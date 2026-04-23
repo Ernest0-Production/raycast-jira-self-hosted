@@ -1,12 +1,12 @@
-import { createWriteStream, existsSync } from "fs";
+import { existsSync, writeFileSync } from "fs";
 import { homedir } from "os";
 
 import { Action, ActionPanel, Icon, List, showInFinder, showToast, Toast, open } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
 import { format } from "date-fns";
 import { filesize } from "filesize";
-import fetch from "node-fetch";
 
+import { jiraFetch } from "../api/httpClient";
 import { Attachment } from "../api/issues";
 import { getJiraCredentials } from "../api/jiraCredentials";
 import { getUserAvatar } from "../helpers/avatars";
@@ -23,10 +23,12 @@ export default function IssueAttachments({ attachments }: IssueAttachmentsProps)
       attachments.map((attachment) => {
         // We need to make an authenticated request to get the image's content
         if (attachment.thumbnail) {
-          return fetch(attachment.thumbnail, { headers: { Authorization: authorizationHeader } }).then((result) => ({
-            ...attachment,
-            thumbnailImage: result.url,
-          }));
+          return jiraFetch(attachment.thumbnail, { headers: { Authorization: authorizationHeader } }).then(
+            (result) => ({
+              ...attachment,
+              thumbnailImage: result.url,
+            }),
+          );
         }
 
         return Promise.resolve({ ...attachment, thumbnailImage: null });
@@ -37,17 +39,18 @@ export default function IssueAttachments({ attachments }: IssueAttachmentsProps)
   const basePath = `${homedir()}/Downloads`;
 
   async function downloadFile(attachment: Attachment) {
-    const response = await fetch(attachment.content, {
+    const response = await jiraFetch(attachment.content, {
       headers: { Authorization: authorizationHeader },
     });
 
-    if (!response.body) {
+    if (!response.ok) {
       throw new Error();
     }
 
+    const buffer = Buffer.from(await response.arrayBuffer());
+
     let filePath = `${basePath}/${attachment.filename}`;
 
-    // Prevent overriding existing files with the same name
     if (existsSync(filePath)) {
       let counter = 1;
       const fileNameWithoutExtension = attachment.filename.split(".")[0];
@@ -57,23 +60,10 @@ export default function IssueAttachments({ attachments }: IssueAttachmentsProps)
         filePath = `${basePath}/${fileNameWithoutExtension} (${counter}).${fileExtension}`;
         counter++;
       } while (existsSync(filePath));
-    } else {
-      const fileStream = createWriteStream(filePath);
-      await response.body?.pipe(fileStream);
     }
 
-    const fileStream = createWriteStream(filePath);
-    response.body?.pipe(fileStream);
-
-    return new Promise((resolve, reject) => {
-      fileStream.on("finish", () => {
-        return resolve(filePath);
-      });
-
-      fileStream.on("error", () => {
-        return reject();
-      });
-    });
+    writeFileSync(filePath, buffer);
+    return filePath;
   }
 
   async function downloadSingleFile(attachment: Attachment) {
