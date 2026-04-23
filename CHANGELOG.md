@@ -1,5 +1,15 @@
 # Jira Changelog
 
+## [Ported parity with Jira Cloud extension] - 2026-04-24
+
+- **Open Issues**: optional sections for Active Sprint, All Sprints (by sprint name), and Backlog; project filter with persisted selection when sections are enabled. Uses classic `GET /rest/api/2/search` and Greenhopper sprint field metadata (no Cloud `/search/jql`).
+- **Search Issues**: safer project filter via JQL helpers; default `created >= -30d` when no project is selected; numeric-only query matches `issuekey IN (...)` across loaded projects when no project is chosen.
+- **Preferences**: open issues in a chosen app (`appPicker` — Issue actions and **Open Issue from Clipboard**); configurable Git branch name template; optional copy of new issue URL after create.
+- **Actions**: Copy Markdown Link; Git branch name uses the template.
+- **Epic/parent autocomplete**: prefer “Current Search” section when the API returns both history and current sections.
+- **AI Search Issues tool**: uses a slimmer search (`getIssuesForAI`, max 50 issues, fewer fields).
+- **Dependencies / manifest**: bump lodash for prototype pollution fix (CVE-2025-13465); declare support for macOS and Windows.
+
 ## [The custom fields can be render as required] - 2024-05-16
 
 - Fixed an issue where the custom fields were not recognized as required, even though the API suggested they were.

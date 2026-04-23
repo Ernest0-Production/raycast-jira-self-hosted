@@ -1,4 +1,4 @@
-import { Clipboard, PopToRootType, closeMainWindow, open, showHUD } from "@raycast/api";
+import { Clipboard, PopToRootType, closeMainWindow, getPreferenceValues, open, showHUD } from "@raycast/api";
 import { useEffect } from "react";
 
 import { getBaseUrl } from "./api/request";
@@ -25,7 +25,8 @@ export default function OpenFromClipboard() {
         return;
       }
 
-      await open(`${getBaseUrl()}/browse/${clipboardText}`);
+      const { open_in } = getPreferenceValues<Preferences>();
+      await open(`${getBaseUrl()}/browse/${clipboardText}`, open_in ?? undefined);
       await closeMainWindow({ clearRootSearch: true, popToRootType: PopToRootType.Immediate });
     }
     go();

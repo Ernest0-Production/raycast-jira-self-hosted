@@ -6,6 +6,8 @@ import { NodeHtmlMarkdown } from "node-html-markdown";
 
 import { Issue, IssueDetail, IssueTypeWithCustomFields, StatusCategoryKey } from "../api/issues";
 
+import { slugify } from "./string";
+
 export function formatDate(dateString: string) {
   const date = new Date(dateString);
   return format(date, "d MMM yyyy");
@@ -316,4 +318,22 @@ export function getCustomFieldValue(fieldSchema: CustomFieldSchema, value: unkno
     default:
       return null;
   }
+}
+
+export function generateBranchName(issue: Issue | IssueDetail, nameFormat?: string): string {
+  const issueKey = issue.key;
+  const issueSummary = issue.fields.summary.toLowerCase();
+  const issueSummaryShort = issueSummary.split(" ").slice(0, 5).join(" ");
+
+  let format = nameFormat;
+  if (!format) {
+    format = "{issueKey}-{issueSummary}";
+  }
+
+  return format
+    .replace("{issueKey}", issueKey)
+    .replace("{issueSummary}", slugify(issueSummary))
+    .replace("{issueSummaryShort}", slugify(issueSummaryShort))
+    .replace("{issueType}", issue.fields.issuetype.name)
+    .replace("{projectKey}", issue.fields.project?.key ?? "");
 }

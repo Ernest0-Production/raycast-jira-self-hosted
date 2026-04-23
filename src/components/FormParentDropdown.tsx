@@ -23,7 +23,9 @@ const FormParentDropdown = forwardRef(
           query,
         });
 
-        if (result && result.sections.length > 0) {
+        if (result && result.sections.length > 1) {
+          return result.sections[1].issues;
+        } else if (result && result.sections.length > 0) {
           return result.sections[0].issues;
         }
       },

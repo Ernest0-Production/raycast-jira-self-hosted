@@ -6,6 +6,7 @@ import { Project, getProjects } from "./api/projects";
 import { IssueListEmptyView } from "./components/IssueListEmptyView";
 import IssueListItem from "./components/IssueListItem";
 import { getProjectAvatar } from "./helpers/avatars";
+import { containsText, eqString, group, or, withProjectFilter } from "./helpers/jql";
 import { withJiraCredentials } from "./helpers/withJiraCredentials";
 import useIssues from "./hooks/useIssues";
 
@@ -31,11 +32,16 @@ export function SearchIssues({ query: initialQuery }: SearchIssuesProps) {
   const jql = useMemo(() => {
     let jql = "";
     if (cachedProject) {
-      jql += `project = '${cachedProject.key}' ${query !== "" ? "AND" : ""} `;
+      jql = withProjectFilter("project IS NOT EMPTY", cachedProject.key);
+      jql += query !== "" ? " AND " : " ";
     }
 
     if (query === "") {
-      jql += "ORDER BY created DESC";
+      if (cachedProject) {
+        jql += "ORDER BY created DESC";
+      } else {
+        jql += "created >= -30d ORDER BY created DESC";
+      }
     } else if (query.startsWith("jql:")) {
       jql += query.split("jql:")[1];
     } else {
@@ -48,19 +54,25 @@ export function SearchIssues({ query: initialQuery }: SearchIssuesProps) {
 
       const singleNumberRegex = /^[0-9]+$/;
       const singleNumberMatches = query.match(singleNumberRegex);
-      if (singleNumberMatches && cachedProject) {
-        issueKeyQuery = `OR issuekey = ${cachedProject.key}-${singleNumberMatches[0]}`;
+      if (singleNumberMatches) {
+        if (cachedProject) {
+          issueKeyQuery = `OR issuekey = ${cachedProject.key}-${singleNumberMatches[0]}`;
+        } else if (projects && projects.length > 0) {
+          const keys = projects.map((project) => `${project.key}-${singleNumberMatches[0]}`);
+          issueKeyQuery = `OR issuekey IN (${keys.join(",")})`;
+        }
       }
 
-      const escapedQuery = query.replace(/[\\"]/g, "\\$&");
-
-      // "text" by default searches in fields summary, description, environment, comments and all text custom fields.
-      // Search "project" so that an issuekey prefix will be found (e.g. "APP").
-      jql += `(text ~ "${escapedQuery}" ${issueKeyQuery}) ORDER BY updated DESC`;
+      const disjunction = or(
+        containsText("text", query),
+        eqString("project", query),
+        issueKeyQuery ? issueKeyQuery.replace(/^OR /, "") : undefined,
+      );
+      jql += `${group(disjunction)} ORDER BY updated DESC`;
     }
 
     return jql;
-  }, [query, cachedProject]);
+  }, [query, cachedProject, projects]);
 
   const { issues, isLoading, mutate } = useIssues(jql, { keepPreviousData: true });
 

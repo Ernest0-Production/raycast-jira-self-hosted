@@ -1,4 +1,14 @@
-import { Action, ActionPanel, Form, Icon, showToast, Toast, Clipboard, useNavigation } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Form,
+  Icon,
+  showToast,
+  Toast,
+  Clipboard,
+  getPreferenceValues,
+  useNavigation,
+} from "@raycast/api";
 import { FormValidation, useCachedPromise, useCachedState, useForm, usePromise } from "@raycast/utils";
 import { useEffect, useMemo, useState } from "react";
 
@@ -12,6 +22,7 @@ import {
   getCreateIssueMetadata,
   IssueTypeWithCustomFields,
 } from "../api/issues";
+import { getJiraCredentials } from "../api/jiraCredentials";
 import { getLabels } from "../api/labels";
 import { getProjects } from "../api/projects";
 import { getUsers } from "../api/users";
@@ -43,6 +54,7 @@ type CreateIssueFormProps = {
 };
 
 export default function CreateIssueForm({ draftValues, enableDrafts = false }: CreateIssueFormProps) {
+  const { copyURLtoClipboard } = getPreferenceValues<Preferences.CreateIssue>();
   const { push } = useNavigation();
 
   const [projectQuery, setProjectQuery] = useState("");
@@ -70,8 +82,11 @@ export default function CreateIssueForm({ draftValues, enableDrafts = false }: C
         const issue = await createIssue(values, { customFields: selectedIssueType?.fields });
 
         if (issue) {
+          const { siteUrl } = getJiraCredentials();
+          const issuePageUrl = `${siteUrl}/browse/${issue.key}`;
+
           toast.style = Toast.Style.Success;
-          toast.title = `Created issue • ${issue.key}`;
+          toast.title = `Created issue • ${issue.key}` + (copyURLtoClipboard ? " (URL copied)" : "");
           toast.primaryAction = {
             title: "Open Issue",
             shortcut: { modifiers: ["shift", "cmd"], key: "o" },
@@ -85,6 +100,10 @@ export default function CreateIssueForm({ draftValues, enableDrafts = false }: C
               showToast({ style: Toast.Style.Success, title: "Copied to clipboard", message: issue.key });
             },
           };
+
+          if (copyURLtoClipboard) {
+            await Clipboard.copy(issuePageUrl);
+          }
 
           reset({
             projectId: values.projectId,

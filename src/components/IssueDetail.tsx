@@ -146,9 +146,7 @@ export default function IssueDetail({ initialIssue, issueKey }: IssueDetailProps
 
           {issue?.fields.labels && issue?.fields.labels.length > 0 && (
             <Detail.Metadata.TagList title="Labels">
-              {issue?.fields.labels.map((label, index) => (
-                <Detail.Metadata.TagList.Item key={index} text={label} />
-              ))}
+              {issue?.fields.labels.map((label, index) => <Detail.Metadata.TagList.Item key={index} text={label} />)}
             </Detail.Metadata.TagList>
           )}
 
@@ -159,7 +157,6 @@ export default function IssueDetail({ initialIssue, issueKey }: IssueDetailProps
               ))}
             </Detail.Metadata.TagList>
           )}
-
 
           {issue?.fields.fixVersions && issue?.fields.fixVersions.length > 0 && (
             <Detail.Metadata.TagList title="Fix Versions">
