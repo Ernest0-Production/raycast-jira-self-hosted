@@ -7,3 +7,5 @@
 .DS_Store
 raycast-env.d.ts
 .cursor/hooks/state/continual-learning.json
+AGENTS.md
+.cursor/hooks/state/continual-learning-index.json

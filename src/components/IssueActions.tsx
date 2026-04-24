@@ -242,7 +242,7 @@ export default function IssueActions({
         <Action.Push
           title="Log Work"
           icon={Icon.Clock}
-          shortcut={{ modifiers: ["cmd", "shift"], key: "l" }}
+          shortcut={{ modifiers: ["cmd"], key: "l" }}
           target={<IssueWorklogForm issue={issue} mutate={mutate} mutateDetail={mutateDetail} />}
         />
         <Action.Push

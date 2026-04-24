@@ -6,11 +6,17 @@ const insecureDispatcher = (() => {
   return insecureSSL ? new Agent({ connect: { rejectUnauthorized: false } }) : undefined;
 })();
 
-export function jiraFetch(input: string | URL, init?: RequestInit) {
-  return undiciFetch(input, {
+export async function jiraFetch(input: string | URL, init?: RequestInit) {
+  const response = await undiciFetch(input, {
     ...init,
     ...(insecureDispatcher ? { dispatcher: insecureDispatcher } : {}),
   });
+  if (!response.ok) {
+    const url = typeof input === "string" ? input : input.href;
+    const method = (init?.method ?? "GET").toString().toUpperCase();
+    console.warn(`Jira HTTP ${response.status} ${response.statusText}: ${method} ${url}`);
+  }
+  return response;
 }
 
 export type { RequestInit } from "undici";
