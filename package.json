@@ -194,6 +194,15 @@
       "required": false,
       "default": "{issueKey}-{issueSummary}",
       "placeholder": "{issueKey}-{issueSummary}"
+    },
+    {
+      "name": "showTextareaCustomFields",
+      "title": "Issue detail",
+      "description": "When enabled, multi-line custom fields (Jira textarea type) are appended to the issue detail markdown. When disabled, those fields are hidden.",
+      "type": "checkbox",
+      "required": false,
+      "default": false,
+      "label": "Show textarea custom fields on issue detail"
     }
   ],
   "dependencies": {

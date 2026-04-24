@@ -1,4 +1,4 @@
-import { Color } from "@raycast/api";
+import { Color, getPreferenceValues } from "@raycast/api";
 import { FormValidation } from "@raycast/utils";
 import { format } from "date-fns";
 import { groupBy, partition } from "lodash";
@@ -137,11 +137,14 @@ export function getCustomFieldsForDetail(issue?: IssueDetail | null) {
 
   const customFieldsWithValueKeys = customFieldsKeys.filter((key) => !!issue.fields[key]);
 
-  // Jira's textareas are shown in the markdown field of the Detail screen
-  const [markdownFieldsKeys, metadataFieldsKeys] = partition(
-    customFieldsWithValueKeys,
-    (key) => issue.schema[key].custom === CustomFieldSchema.textarea,
-  );
+  const { showTextareaCustomFields = true } = getPreferenceValues<Preferences>();
+
+  const isTextareaField = (key: string) => issue.schema[key].custom === CustomFieldSchema.textarea;
+
+  // Jira's textareas are shown in the markdown field of the Detail screen (optional via extension preferences)
+  const markdownFieldsKeys = showTextareaCustomFields ? customFieldsWithValueKeys.filter(isTextareaField) : [];
+
+  const metadataFieldsKeys = customFieldsWithValueKeys.filter((key) => !isTextareaField(key));
 
   const customMarkdownFields = markdownFieldsKeys.map((key) => {
     const name = issue.names[key];
