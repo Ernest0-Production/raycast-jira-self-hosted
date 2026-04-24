@@ -179,10 +179,12 @@ export default function IssueActions({
             }}
           />
         ) : (
-            <Action.OpenInBrowser url={issueUrl}
-              onOpen={() => {
-                onVisit?.(issue);
-              }} />
+          <Action.OpenInBrowser
+            url={issueUrl}
+            onOpen={() => {
+              onVisit?.(issue);
+            }}
+          />
         )}
 
         {showAttachmentsAction && "attachment" in issue.fields ? (

@@ -5,10 +5,15 @@
   "description": "Create, access, and modify issues and sprints.",
   "icon": "icon.png",
   "author": "ernest0n",
-  "owner": "ernest0n",
   "access": "public",
   "categories": [
     "Productivity"
+  ],
+  "keywords": [
+    "Data Center",
+    "Jira Server",
+    "Time Tracking",
+    "Worklog"
   ],
   "license": "MIT",
   "engines": {

@@ -279,16 +279,16 @@ export function OpenIssues() {
 
       {showAllSprintsIssues
         ? sprintSections.map(([sprintName, sprintIssues, isActiveSprint]) => (
-          <List.Section
-            key={sprintName}
-            title={`Sprint: ${sprintName}${isActiveSprint ? " (Active)" : ""}`}
-            subtitle={`${sprintIssues.length} issues`}
-          >
-            {sprintIssues.map((issue) => (
-              <IssueListItem key={`${sprintName}-${issue.id}`} issue={issue} mutate={mutateAll} />
-            ))}
-          </List.Section>
-        ))
+            <List.Section
+              key={sprintName}
+              title={`Sprint: ${sprintName}${isActiveSprint ? " (Active)" : ""}`}
+              subtitle={`${sprintIssues.length} issues`}
+            >
+              {sprintIssues.map((issue) => (
+                <IssueListItem key={`${sprintName}-${issue.id}`} issue={issue} mutate={mutateAll} />
+              ))}
+            </List.Section>
+          ))
         : null}
 
       {showBacklogIssues ? (

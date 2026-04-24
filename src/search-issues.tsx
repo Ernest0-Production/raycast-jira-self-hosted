@@ -1,4 +1,4 @@
-import { Action, ActionPanel, Icon, List } from "@raycast/api";
+import { Icon, List } from "@raycast/api";
 import { useCachedPromise, useCachedState } from "@raycast/utils";
 import { useState, useMemo } from "react";
 
@@ -132,7 +132,15 @@ export function SearchIssues({ query: initialQuery }: SearchIssuesProps) {
           subtitle={recentIssues && recentIssues.length > 1 ? `${recentIssues.length} issues` : "1 issue"}
         >
           {recentIssues?.map((issue) => {
-            return <IssueListItem key={`cached-${issue.id}`} issue={issue} mutate={mutate} onVisit={visitIssue} onClearRecentIssues={clearRecentIssues} />;
+            return (
+              <IssueListItem
+                key={`cached-${issue.id}`}
+                issue={issue}
+                mutate={mutate}
+                onVisit={visitIssue}
+                onClearRecentIssues={clearRecentIssues}
+              />
+            );
           })}
         </List.Section>
       )}
@@ -142,7 +150,15 @@ export function SearchIssues({ query: initialQuery }: SearchIssuesProps) {
         subtitle={issues && issues.length > 1 ? `${issues.length} issues` : "1 issue"}
       >
         {issues?.map((issue) => {
-          return <IssueListItem key={issue.id} issue={issue} mutate={mutate} onVisit={visitIssue} onClearRecentIssues={clearRecentIssues} />;
+          return (
+            <IssueListItem
+              key={issue.id}
+              issue={issue}
+              mutate={mutate}
+              onVisit={visitIssue}
+              onClearRecentIssues={clearRecentIssues}
+            />
+          );
         })}
       </List.Section>
 
