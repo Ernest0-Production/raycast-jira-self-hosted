@@ -155,7 +155,7 @@
     {
       "name": "authType",
       "title": "Auth Type",
-      "description": "Basic encodes username + password/token as Base64. Bearer sends a Personal Access Token directly (Jira Data Center 8.14+).",
+      "description": "Basic encodes username + password/token as Base64. Bearer sends a Personal Access Token directly (Jira Data Center 9+).",
       "type": "dropdown",
       "required": false,
       "default": "basic",

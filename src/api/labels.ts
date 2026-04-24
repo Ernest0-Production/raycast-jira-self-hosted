@@ -1,9 +1,5 @@
 import { request } from "./request";
 
-type GetLabelsResponse = {
-  values: string[];
-};
-
 type LabelSuggestion = {
   value: string;
 };
@@ -24,16 +20,11 @@ function isJiraNotFoundError(error: unknown): boolean {
   }
 }
 
+/**
+ * Label suggestions from JQL autocomplete (Jira Server/DC: no reliable GET /rest/api/2/label).
+ * Requires Jira 9+ in line with the rest of this extension.
+ */
 export async function getLabels() {
-  try {
-    const result = await request<GetLabelsResponse>("/label");
-    return result?.values ?? [];
-  } catch (error) {
-    if (!isJiraNotFoundError(error)) {
-      throw error;
-    }
-  }
-
   try {
     const response = await request<JqlSuggestionsResponse>("/jql/autocompletedata/suggestions", {
       params: { fieldName: "labels" },
@@ -41,10 +32,10 @@ export async function getLabels() {
     const values =
       response?.results?.map((r) => r.value).filter((v): v is string => typeof v === "string" && v.length > 0) ?? [];
     return [...new Set(values)];
-  } catch (fallbackError) {
-    if (isJiraNotFoundError(fallbackError)) {
+  } catch (error) {
+    if (isJiraNotFoundError(error)) {
       return [];
     }
-    throw fallbackError;
+    throw error;
   }
 }

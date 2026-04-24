@@ -397,14 +397,6 @@ export type IssueTypeWithCustomFields = IssueType & {
   fields: Record<string, CustomField>;
 };
 
-type GetCreateIssueMetadataResponse = {
-  projects: {
-    id: string;
-    key: string;
-    issuetypes: IssueTypeWithCustomFields[];
-  }[];
-};
-
 type GranularCreateMetaIssueType = {
   id: string;
   name: string;
@@ -438,38 +430,6 @@ type PageOfGranularFieldMeta = {
   values?: GranularFieldMeta[];
 };
 
-function isLegacyCreatemetaUnsupportedError(error: unknown): boolean {
-  if (!(error instanceof Error)) {
-    return false;
-  }
-  try {
-    const data = JSON.parse(error.message) as {
-      "status-code"?: number;
-      errorMessages?: string[];
-    };
-    const code = data["status-code"];
-    if (code === 404 || code === 410) {
-      return true;
-    }
-    for (const m of data.errorMessages ?? []) {
-      const u = m.toUpperCase().normalize("NFKC");
-      if (
-        u.includes("ЗАПРОС НЕ СУЩЕСТВУЕТ") ||
-        u.includes("REQUEST DOES NOT EXIST") ||
-        u.includes("DOES NOT EXIST") ||
-        u.includes("HAS BEEN REMOVED") ||
-        u.includes("NOT AVAILABLE") ||
-        u.includes("NO LONGER AVAILABLE")
-      ) {
-        return true;
-      }
-    }
-  } catch {
-    /* not JSON body */
-  }
-  return false;
-}
-
 function normalizeFieldSchema(schema: GranularFieldMeta["schema"] | undefined): Schema {
   if (!schema || typeof schema !== "object") {
     return { type: "string", custom: "", customId: "" };
@@ -494,7 +454,10 @@ function granularFieldMetaToCustomField(meta: GranularFieldMeta, id: string): Cu
   };
 }
 
-async function getGranularCreateIssueMetadataSummary(projectId: string): Promise<IssueTypeWithCustomFields[]> {
+/**
+ * Jira 9+ only: `GET /issue/createmeta/{project}/issuetypes` (monolithic `GET /issue/createmeta` was removed in Jira 9).
+ */
+export async function getCreateIssueMetadataSummary(projectId: string): Promise<IssueTypeWithCustomFields[]> {
   const encodedProject = encodeURIComponent(projectId);
   const page = await request<PageOfGranularIssueTypes>(`/issue/createmeta/${encodedProject}/issuetypes`, {
     params: { startAt: "0", maxResults: "100" },
@@ -509,24 +472,21 @@ async function getGranularCreateIssueMetadataSummary(projectId: string): Promise
   }));
 }
 
-async function getGranularIssueTypeShell(projectId: string, issueTypeId: string): Promise<GranularCreateMetaIssueType> {
-  const encodedProject = encodeURIComponent(projectId);
-  const page = await request<PageOfGranularIssueTypes>(`/issue/createmeta/${encodedProject}/issuetypes`, {
-    params: { startAt: "0", maxResults: "100" },
-  });
-  const shell = page?.values?.find((t) => t.id === issueTypeId);
-  if (!shell) {
-    throw new Error(`Issue type ${issueTypeId} not found for project ${projectId}`);
-  }
-  return shell;
-}
-
-async function getGranularCreateIssueMetadata(
+/**
+ * Jira 9+ only: `GET /issue/createmeta/.../issuetypes` then `GET .../issuetypes/{issueTypeId}` for field metadata.
+ */
+export async function getCreateIssueMetadata(
   projectId: string,
   issueTypeId: string,
 ): Promise<IssueTypeWithCustomFields[]> {
-  const shell = await getGranularIssueTypeShell(projectId, issueTypeId);
   const encodedProject = encodeURIComponent(projectId);
+  const issueTypesPage = await request<PageOfGranularIssueTypes>(`/issue/createmeta/${encodedProject}/issuetypes`, {
+    params: { startAt: "0", maxResults: "100" },
+  });
+  const shell = issueTypesPage?.values?.find((t) => t.id === issueTypeId);
+  if (!shell) {
+    throw new Error(`Issue type ${issueTypeId} not found for project ${projectId}`);
+  }
   const encodedIssueType = encodeURIComponent(issueTypeId);
   const fieldsPage = await request<PageOfGranularFieldMeta>(
     `/issue/createmeta/${encodedProject}/issuetypes/${encodedIssueType}`,
@@ -551,43 +511,6 @@ async function getGranularCreateIssueMetadata(
       fields,
     },
   ];
-}
-
-export async function getCreateIssueMetadataSummary(projectId: string): Promise<IssueTypeWithCustomFields[]> {
-  try {
-    const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, {
-      params: { projectIds: projectId },
-    });
-
-    return result?.projects?.[0]?.issuetypes ?? [];
-  } catch (error) {
-    if (!isLegacyCreatemetaUnsupportedError(error)) {
-      throw error;
-    }
-    return getGranularCreateIssueMetadataSummary(projectId);
-  }
-}
-
-export async function getCreateIssueMetadata(
-  projectId: string,
-  issueTypeId: string,
-): Promise<IssueTypeWithCustomFields[]> {
-  try {
-    const result = await request<GetCreateIssueMetadataResponse>(`/issue/createmeta`, {
-      params: {
-        projectIds: projectId,
-        issuetypeIds: issueTypeId,
-        expand: "projects.issuetypes.fields",
-      },
-    });
-
-    return result?.projects?.[0]?.issuetypes ?? [];
-  } catch (error) {
-    if (!isLegacyCreatemetaUnsupportedError(error)) {
-      throw error;
-    }
-    return getGranularCreateIssueMetadata(projectId, issueTypeId);
-  }
 }
 
 export async function updateIssue(issueIdOrKey: string, body: Record<string, unknown>) {
